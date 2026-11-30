@@ -6,6 +6,9 @@
 它自己只声明身份（名字、类型、版本、负责人、状态），
 “管哪些制品”“依赖谁”“对应哪些代码”全部由关系表达。
 
+Module 也是**入口**：每个 User Story 恰好指派给一个模块，
+由这个模块负责开发（`ASSIGNED_TO`）。
+
 > **Module 是一个容器，不是一个普通节点。** 它把属于同一个服务边界的制品收在一起，
 > 所以图上它画成一个框，而不是一个圆点。
 > 归属关系统一用一条边 `CONTAINS` 表达——“这个制品属于这个模块”——
@@ -58,6 +61,7 @@ deprecated: false
 
 | 方向 | 边类型 | 目标制品 |
 |------|--------|---------|
+| ← 入 | `ASSIGNED_TO` | [User Story](../requirement/user-story.md)（多个——指派给本模块的故事） |
 | 出 → | `CONTAINS` | [Interface](../contract/interface.md) / [Entity](../contract/entity.md) / [Event](../contract/event.md) / [Process](../behavior/process.md) / [Orchestration](../behavior/orchestration.md) / [Reaction](../behavior/reaction.md) / [Schedule](../behavior/schedule.md) / [Code Ref](../code/code-ref.md) / [Incident](../incident/incident.md) / [Runbook](../incident/runbook.md) / [Playbook](../incident/playbook.md) |
 | 出 ↔ | `DEPENDS_ON` | [Module](module.md)（自引用） |
 | 出 → | `TESTED_BY` | [Integration Test](../test/integration-test.md) |

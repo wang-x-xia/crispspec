@@ -199,7 +199,6 @@ export function buildContent() {
       outgoing: [],
       incoming: [],
       phase: null,
-      prepared: false,
       lateral: false,
     };
     return artifact;
@@ -312,54 +311,127 @@ export function buildContent() {
   }
 
   // ── Mainline ─────────────────────────────────────────────────────────
-  const phases = (registry.mainline ?? []).map((phase) => ({
-    id: phase.id,
-    label: phase.label,
-    question: phase.question ?? '',
-    produces: [...(phase.produces ?? [])],
-    prepares: [...(phase.prepares ?? [])],
-    artifacts: [...(phase.produces ?? []), ...(phase.prepares ?? [])],
-    lateral: Boolean(phase.lateral),
-    handoff: (phase.handoff ?? []).map((handoff) => ({
-      relation: handoff.relation,
-      source: handoff.from,
-      target: handoff.to,
-    })),
-  }));
+  //
+  // 每个阶段有两份清单：**输入**是这一步消费的东西，**产出**是这一步交付的东西。
+  // 一件制品既在输入又在产出里，说明它早已备好、到此已经就位。
+  const phases = (registry.mainline ?? []).map((phase) => {
+    if (phase.produces || phase.prepares) {
+      fail(`主线阶段 ${phase.id} 还在用 produces/prepares——请改成 inputs/outputs`);
+    }
+    const inputs = [...(phase.inputs ?? [])];
+    const outputs = [...(phase.outputs ?? [])];
+    return {
+      id: phase.id,
+      label: phase.label,
+      question: phase.question ?? '',
+      note: phase.note ?? '',
+      // 这一步是否发生在某个模块内部。
+      inModule: Boolean(phase.in_module),
+      inputs,
+      outputs,
+      // 既是输入又是产出：早已备好、到此就位。
+      both: outputs.filter((id) => inputs.includes(id)),
+      lateral: Boolean(phase.lateral),
+      // 交接：这一步与上游（或其它阶段）的接口。
+      handoff: (phase.handoff ?? []).map((handoff) => ({
+        relation: handoff.relation,
+        source: handoff.from,
+        target: handoff.to,
+      })),
+      // 接线：这一步内部的制品怎么互相咬合（比如模块里的接口、实体、流程）。
+      wiring: (phase.wiring ?? []).map((wire) => ({
+        relation: wire.relation,
+        source: wire.from,
+        target: wire.to,
+      })),
+    };
+  });
 
+  // 归属：一件制品可以由多个阶段交付（业务概念就是例子——解析Draft 建字典，
+  // 需求分解又会带出新概念），但它在主线上只出现一次：
+  // 归属给**第一个**交付它的阶段。
   const placement = new Map();
   for (const phase of phases) {
-    for (const id of phase.artifacts) {
-      if (placement.has(id)) {
-        fail(`制品 ${id} 同时出现在多个主线阶段：${placement.get(id)} 与 ${phase.id}`);
-        continue;
-      }
-      placement.set(id, phase.id);
+    for (const id of phase.outputs) {
       const artifact = artifactById.get(id);
       if (!artifact) {
         fail(`主线阶段 ${phase.id} 引用了未知制品 ${id}`);
         continue;
       }
+      if (placement.has(id)) continue;
+      placement.set(id, phase.id);
       artifact.phase = phase.id;
-      artifact.prepared = phase.prepares.includes(id);
       artifact.lateral = phase.lateral;
-    }
-    if (phase.lateral && phase.produces.length > 0) {
-      fail(`横切阶段 ${phase.id} 不允许产出制品`);
     }
   }
   for (const artifact of artifacts.filter(Boolean)) {
     if (!placement.has(artifact.id)) {
-      fail(`制品 ${artifact.id} 没有出现在任何主线阶段`);
+      fail(`制品 ${artifact.id} 没有被任何主线阶段产出`);
+    }
+  }
+
+  // 输入必须是真的：已知制品，而且由某个阶段产出。
+  const phaseIndex = new Map(phases.map((phase, index) => [phase.id, index]));
+  for (const phase of phases) {
+    for (const id of phase.inputs) {
+      if (!artifactById.has(id)) {
+        fail(`主线阶段 ${phase.id} 的输入 ${id} 不是已知制品`);
+        continue;
+      }
+      const producer = placement.get(id);
+      if (!producer) {
+        fail(`主线阶段 ${phase.id} 的输入 ${id} 没有被任何阶段产出`);
+        continue;
+      }
+      if (producer === phase.id) continue;
+      const producerPhase = phases[phaseIndex.get(producer)];
+      // 横切阶段贯穿主线全程，它产出的东西随时可以进入主线。
+      if (producerPhase.lateral) continue;
+      if (phaseIndex.get(producer) > phaseIndex.get(phase.id)) {
+        fail(
+          `主线阶段 ${phase.id} 的输入 ${id} 由后面的阶段 ${producer} 产出——` +
+            '主线是纵向推进的，输入只能来自自己或更早的阶段',
+        );
+      }
+    }
+    // 横切阶段不产出新东西：它的产出都是早就备好的。
+    if (phase.lateral) {
+      for (const id of phase.outputs) {
+        if (!phase.inputs.includes(id)) {
+          fail(`横切阶段 ${phase.id} 不产出新制品：${id} 不在它的输入里`);
+        }
+      }
+      if (phase.both.length !== phase.outputs.length) {
+        fail(`横切阶段 ${phase.id} 的产出必须全部是输入——它不产出新制品`);
+      }
     }
   }
 
   for (const phase of phases) {
+    const scope = new Set([...phase.inputs, ...phase.outputs]);
     for (const handoff of phase.handoff) {
       const key = `${handoff.source}|${handoff.target}|${handoff.relation}`;
       if (!edgeIndex.has(key)) {
         fail(`主线交接 ${phase.id}：${handoff.source} -[${handoff.relation}]-> ${handoff.target} 不是真实存在的关系边`);
         continue;
+      }
+      if (!scope.has(handoff.source)) {
+        fail(`主线交接 ${phase.id}：${handoff.source} 不在该阶段的输入或产出里`);
+      }
+      if (!scope.has(handoff.target)) {
+        fail(`主线交接 ${phase.id}：${handoff.target} 不在该阶段的输入或产出里`);
+      }
+      edgeIndex.get(key).mainline = true;
+    }
+    // 内部接线：两端都是这一步自己的制品。
+    for (const wire of phase.wiring) {
+      const key = `${wire.source}|${wire.target}|${wire.relation}`;
+      if (!edgeIndex.has(key)) {
+        fail(`主线接线 ${phase.id}：${wire.source} -[${wire.relation}]-> ${wire.target} 不是真实存在的关系边`);
+        continue;
+      }
+      if (!phase.outputs.includes(wire.source) || !phase.outputs.includes(wire.target)) {
+        fail(`主线接线 ${phase.id}：${wire.source} -[${wire.relation}]-> ${wire.target} 的两端必须都是这一步的产出`);
       }
       edgeIndex.get(key).mainline = true;
     }

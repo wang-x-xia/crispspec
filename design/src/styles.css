@@ -390,10 +390,14 @@ code {
   background: var(--accent);
 }
 
-.legend-list .dot.prepared,
 .legend-list .dot.lateral {
   background: transparent;
   border: 1px dashed var(--muted);
+}
+
+.legend-list .dot.frame {
+  background: transparent;
+  border: 1px dashed var(--accent);
 }
 
 .control {
@@ -653,6 +657,19 @@ table.fields td.constraint {
   background: color-mix(in srgb, var(--accent) 12%, transparent);
 }
 
+.tag.module {
+  display: inline-block;
+  margin-left: 6px;
+  font-size: 10.5px;
+  line-height: 1.5;
+  padding: 0 6px;
+  border-radius: 5px;
+  color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  white-space: nowrap;
+}
+
 .note {
   color: var(--muted);
   font-size: 12.5px;
@@ -667,6 +684,12 @@ table.fields td.constraint {
   stroke-width: 1.4px;
   opacity: 0.55;
   transition: opacity 0.15s, stroke 0.15s;
+}
+
+/* 主线视图里的阶段内部接线：细一点、淡一点，别抢节点的风头。 */
+.edge.internal {
+  stroke-width: 1.1px;
+  opacity: 0.4;
 }
 
 .edge.dim {
@@ -775,15 +798,23 @@ table.fields td.constraint {
   pointer-events: none;
 }
 
-.band-split {
-  stroke: var(--border);
-  stroke-width: 1;
-  stroke-dasharray: 4 4;
+.band-inputs {
+  font: 10.5px "PingFang SC", "Microsoft YaHei", sans-serif;
+  fill: var(--muted);
+  pointer-events: none;
 }
 
-.band-split-label {
-  font: 10px "PingFang SC", "Microsoft YaHei", sans-serif;
-  fill: var(--muted);
+.module-frame rect {
+  fill: none;
+  stroke: var(--accent);
+  stroke-opacity: 0.45;
+  stroke-width: 1.2;
+  stroke-dasharray: 7 6;
+}
+
+.module-frame text {
+  font: 600 11px "PingFang SC", "Microsoft YaHei", sans-serif;
+  fill: var(--accent);
   text-anchor: end;
   pointer-events: none;
 }
@@ -851,24 +882,6 @@ table.fields td.constraint {
 
 .node.dim {
   opacity: 0.16;
-}
-
-.node.prepared .body {
-  fill: color-mix(in srgb, var(--domain) 18%, transparent);
-  stroke: var(--domain);
-  stroke-dasharray: 4 3;
-}
-
-.node.prepared .prefix {
-  fill: color-mix(in srgb, var(--domain) 60%, var(--muted));
-}
-
-.node.prepared .title {
-  fill: var(--muted);
-}
-
-.node.prepared .halo {
-  stroke: color-mix(in srgb, var(--domain) 30%, transparent);
 }
 
 .node.selected .body {

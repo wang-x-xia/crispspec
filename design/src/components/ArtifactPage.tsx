@@ -48,7 +48,6 @@ export function ArtifactPage({ type }: { type: string }) {
             {phase && (
               <span className="badge">
                 {phase.label}
-                {artifact.prepared ? ' · 可提前准备' : ''}
               </span>
             )}
             {artifact.lateral && <span className="badge">横切</span>}

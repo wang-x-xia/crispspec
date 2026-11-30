@@ -96,7 +96,8 @@ export function Overview() {
         <h2>开发主线</h2>
         <p className="muted">
           域是"关注点"的横向切分，主线是"工作顺序"的纵向推进。
-          每个阶段分「产出」与「可提前准备」——后者可以早就准备好，主线只说它在这一步已经就位。
+          每个阶段分「输入」与「产出」——输入是这一步消费的东西，产出是这一步交付的东西；
+          既在输入又在产出里的，是早已备好、到此已经就位的东西。
         </p>
         <table className="grid">
           <thead>
@@ -104,26 +105,31 @@ export function Overview() {
               <th>#</th>
               <th>阶段</th>
               <th>回答什么</th>
+              <th>输入</th>
               <th>产出</th>
-              <th>可提前准备</th>
             </tr>
           </thead>
           <tbody>
             {phases.map((phase, index) => (
               <tr key={phase.id} className={phase.lateral ? 'lateral' : undefined}>
                 <td>{phase.lateral ? '横切' : index + 1}</td>
-                <td>{phase.label}</td>
+                <td>
+                  {phase.label}
+                  {phase.inModule && <span className="tag module">模块内</span>}
+                </td>
                 <td className="muted">{phase.question}</td>
                 <td>
-                  {phase.produces.map((id) => (
-                    <ArtifactChip key={id} id={id} />
-                  ))}
-                </td>
-                <td>
-                  {phase.prepares.length === 0 ? (
+                  {phase.inputs.length === 0 ? (
                     <span className="muted">—</span>
                   ) : (
-                    phase.prepares.map((id) => <ArtifactChip key={id} id={id} />)
+                    phase.inputs.map((id) => <ArtifactChip key={id} id={id} />)
+                  )}
+                </td>
+                <td>
+                  {phase.outputs.length === 0 ? (
+                    <span className="muted">—</span>
+                  ) : (
+                    phase.outputs.map((id) => <ArtifactChip key={id} id={id} />)
                   )}
                 </td>
               </tr>
@@ -131,7 +137,7 @@ export function Overview() {
           </tbody>
         </table>
         <p className="muted small">
-          横切阶段不推进主线，只准备贯穿全程的制品。阶段归属见
+          横切阶段不推进主线，它涉及的东西贯穿全程。阶段归属见
           <code>design/data/artifacts.yaml</code> 的 <code>mainline:</code> 段。
         </p>
       </section>
