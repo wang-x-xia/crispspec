@@ -321,6 +321,7 @@ code {
 }
 
 .filter-row .swatch,
+.phase-row .swatch,
 .chip .swatch,
 .dot-label .swatch {
   width: 10px;
@@ -617,6 +618,91 @@ code {
   cursor: grab;
 }
 
+#domain-graph {
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: grab;
+}
+
+/* ── Canvas tabs ───────────────────────────────────────────────────── */
+
+.canvas-tabs {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.canvas-tabs-list {
+  display: flex;
+  gap: 4px;
+  padding: 10px 14px 0;
+  flex: 0 0 auto;
+}
+
+.canvas-tab {
+  padding: 6px 14px;
+  border: 1px solid var(--border);
+  border-bottom: none;
+  border-radius: 8px 8px 0 0;
+  background: var(--bg-panel);
+  color: var(--muted);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.canvas-tab:hover {
+  color: var(--text);
+}
+
+.canvas-tab[data-state='active'] {
+  background: var(--bg-elev);
+  color: var(--text);
+  border-color: var(--accent);
+}
+
+.canvas-tab-panel {
+  flex: 1 1 auto;
+  min-height: 0;
+  position: relative;
+}
+
+.domain-table {
+  height: 100%;
+  overflow-y: auto;
+  padding: 0 16px 24px;
+}
+
+.domain-table table.grid {
+  margin-top: 4px;
+}
+
+.link-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: var(--accent);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.link-button:hover {
+  text-decoration: underline;
+}
+
+.link-button .swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex: 0 0 auto;
+  display: inline-block;
+}
+
 #graph.panning {
   cursor: grabbing;
 }
@@ -811,6 +897,13 @@ table.fields td.constraint {
   flex: 0 0 auto;
 }
 
+.rel-link .num {
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  flex: 0 0 auto;
+}
+
 .rel-link .tag {
   flex: 0 0 auto;
   font-size: 10.5px;
@@ -865,6 +958,24 @@ table.fields td.constraint {
   opacity: 1;
   stroke: var(--accent);
   stroke-width: 2.2px;
+}
+
+.edge.domain-edge {
+  stroke-width: 1.8px;
+}
+
+.edge-label.domain-edge-label {
+  font-size: 8.5px;
+  opacity: 0.85;
+}
+
+.edge.domain-edge.hot {
+  stroke-width: 2.6px;
+}
+
+.node.domain-node .prefix {
+  font: 700 15px var(--mono);
+  fill: rgba(255, 255, 255, 0.92);
 }
 
 .edge.both {

@@ -14,6 +14,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { buildContent } from '../scripts/lib/build.mjs';
+import { buildDomainRelations } from '../src/graph/domain-relations.ts';
 import { MAINLINE } from '../src/mainline/plan.ts';
 
 const { payload, problems } = buildContent();
@@ -246,4 +247,56 @@ test('业务概念的映射边指向的都是内部节点', () => {
   const mapped = payload.edges.filter((edge) => edge.source === 'business-concept' && edge.relation === 'AS');
   assert.equal(mapped.length, 9);
   assert.ok(concept.outgoing.some((relation) => relation.relation === 'AS'));
+});
+
+// ── The domains ──────────────────────────────────────────────────────
+
+test('每个域都有说明文档与目标', () => {
+  for (const domain of payload.domains) {
+    assert.ok(domain.doc, `域 ${domain.key} 没有说明文档`);
+    assert.ok(domain.goal.length > 0, `域 ${domain.key} 的说明文档没有「目标」`);
+    const doc = payload.docs.find((item) => item.id === domain.doc);
+    assert.ok(doc, `域 ${domain.key} 的说明文档没有进入文档索引`);
+  }
+});
+
+test('域的说明文档提到了域内的每种制品', () => {
+  for (const domain of payload.domains) {
+    const doc = payload.docs.find((item) => item.id === domain.doc);
+    for (const artifact of payload.artifacts.filter((item) => item.domain === domain.key)) {
+      assert.ok(
+        doc.html.includes(`#/doc/${artifact.definition}`),
+        `域 ${domain.key} 的说明文档没有提到 ${artifact.name}`,
+      );
+    }
+  }
+});
+
+test('域内关系不画进域关系图', () => {
+  const relations = buildDomainRelations(payload.artifacts, payload.edges, payload.relationTypes);
+  for (const relation of relations) {
+    const sameDomain = relation.from === relation.to;
+    assert.equal(relation.internal, sameDomain, `${relation.relation} 的域内标记不对`);
+  }
+});
+
+test('域间关系覆盖了全部跨域的边', () => {
+  const relations = buildDomainRelations(payload.artifacts, payload.edges, payload.relationTypes);
+  const domainOf = new Map(payload.artifacts.map((artifact) => [artifact.id, artifact.domain]));
+  const crossEdges = payload.edges.filter(
+    (edge) => domainOf.get(edge.source) !== domainOf.get(edge.target),
+  );
+  const covered = relations
+    .filter((relation) => !relation.internal)
+    .reduce((total, relation) => total + relation.count, 0);
+  assert.equal(covered, crossEdges.length, '跨域的边没有被域间关系覆盖全');
+});
+
+test('每条域间关系都有说明与基数', () => {
+  const relations = buildDomainRelations(payload.artifacts, payload.edges, payload.relationTypes);
+  for (const relation of relations) {
+    assert.ok(relation.meaning.length > 0, `域间关系 ${relation.relation} 没有说明`);
+    assert.ok(relation.cardinality.length > 0, `域间关系 ${relation.relation} 没有基数`);
+    assert.ok(relation.count > 0, `域间关系 ${relation.relation} 一条边都没有`);
+  }
 });

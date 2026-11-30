@@ -1,6 +1,16 @@
 import raw from './generated/content.json';
+import { buildDomainRelations } from './graph/domain-relations';
 import { MAINLINE, mainlineEdgeKeys, owningPhase } from './mainline/plan';
-import type { Artifact, ContentData, Doc, Domain, Edge, Phase, Stats } from './types';
+import type {
+  Artifact,
+  ContentData,
+  Doc,
+  Domain,
+  DomainRelation,
+  Edge,
+  Phase,
+  Stats,
+} from './types';
 
 /** The compiled content — the single source the UI renders from. */
 export const content = raw as unknown as ContentData;
@@ -50,6 +60,44 @@ export const domainByKey = new Map(domains.map((domain) => [domain.key, domain])
 export const phaseById = new Map(phases.map((phase) => [phase.id, phase]));
 export const docById = new Map(docs.map((doc) => [doc.id, doc]));
 
+/** 域 → 该域里的制品。 */
+export const artifactsByDomain = new Map<string, Artifact[]>();
+for (const artifact of artifacts) {
+  const list = artifactsByDomain.get(artifact.domain) ?? [];
+  list.push(artifact);
+  artifactsByDomain.set(artifact.domain, list);
+}
+
+/**
+ * 域间关系——由制品级的关系边聚合而来。
+ *
+ * 关系边定义在制品之间；把两端制品各自的域拿出来，就得到域之间的关系。
+ * 同一对域之间的同一种关系聚合成一条，边数记在 count 里。
+ */
+export const domainRelations: DomainRelation[] = buildDomainRelations(
+  artifacts,
+  edges,
+  relationTypes,
+);
+
+/** 只看跨域的那些——域内的边不画进域关系图。 */
+export const crossDomainRelations: DomainRelation[] = domainRelations.filter(
+  (relation) => !relation.internal,
+);
+
+/** 每个域的关系：往外的、进来的、域内的。 */
+export const domainRelationsByDomain = new Map<
+  string,
+  { outgoing: DomainRelation[]; incoming: DomainRelation[]; internal: DomainRelation[] }
+>();
+for (const domain of domains) {
+  domainRelationsByDomain.set(domain.key, {
+    outgoing: crossDomainRelations.filter((relation) => relation.from === domain.key),
+    incoming: crossDomainRelations.filter((relation) => relation.to === domain.key),
+    internal: domainRelations.filter((relation) => relation.internal && relation.from === domain.key),
+  });
+}
+
 export const stats: Stats = {
   ...content.stats,
   phases: phases.length,
@@ -67,10 +115,16 @@ export function isArtifactDoc(doc: Doc): boolean {
   return artifacts.some((artifact) => artifact.definition === doc.id);
 }
 
+/** The documents that explain one domain. */
+export function isDomainDoc(doc: Doc): boolean {
+  return domains.some((domain) => domain.doc === doc.id);
+}
+
 /** Domain of a document — the folder it lives in. */
 export function docGroupLabel(group: string): string {
   const labels: Record<string, string> = {
     overview: '总览',
+    domains: '域',
     requirement: '需求域',
     contract: '契约域',
     behavior: '行为域',

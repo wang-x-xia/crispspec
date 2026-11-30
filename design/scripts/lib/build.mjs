@@ -136,6 +136,44 @@ export function buildContent() {
 
   const artifactById = new Map(artifacts.map((artifact) => [artifact.id, artifact]));
 
+  // ── Domains ────────────────────────────────────────────────────────
+  // 每个域一份说明文档：它为什么这样切、边界在哪、里面有哪些制品。
+  const domains = schema.domains.map((domain) => {
+    const docId = domain.doc.replace(/\.md$/, '');
+    const doc = docsById.get(docId);
+    if (!doc) {
+      fail(`域 ${domain.key} 的说明文档不存在：${domain.doc}`);
+      return { ...domain, doc: docId, definitionFile: domain.doc, goal: '' };
+    }
+
+    // 与节点的说明文档一样：结构化定义只写在 schema/ 里。
+    for (const heading of ['字段定义', '子结构定义', '关联']) {
+      if (hasHeading(doc.text, heading)) {
+        fail(`域 ${domain.key} 的说明文档 ${domain.doc} 里还有「${heading}」——结构化定义只写在 schema/ 里`);
+      }
+    }
+
+    const goal = goalParagraph(doc.text);
+    if (!goal) {
+      fail(`域 ${domain.key} 的说明文档 ${domain.doc} 没有「目标」`);
+    }
+
+    // 域文档必须把域内的每种制品都点到——不然它就漏了自己的内容。
+    const linked = linkedDocs(doc, docsById);
+    for (const artifact of artifacts.filter((item) => item.domain === domain.key)) {
+      if (!linked.has(artifact.definition)) {
+        fail(`域 ${domain.key} 的说明文档 ${domain.doc} 没有提到制品 ${artifact.name}`);
+      }
+    }
+
+    return {
+      ...domain,
+      doc: docId,
+      definitionFile: domain.doc,
+      goal,
+    };
+  });
+
   // ── Edges ──────────────────────────────────────────────────────────
   const edges = [];
   const edgeIndex = new Map();
@@ -209,7 +247,7 @@ export function buildContent() {
     payload: {
       meta: schema.meta,
       types: schema.types,
-      domains: schema.domains,
+      domains,
       artifacts,
       edges,
       relationTypes,
@@ -234,4 +272,26 @@ function checkLinks(doc, html, problems) {
   for (const match of html.matchAll(/<span class="link-dead" title="([^"]*)"/g)) {
     problems.push(`${doc.file}：链接失效——${match[1]}`);
   }
+}
+
+/**
+ * The documents a document links to.
+ *
+ * Only the links that point at another document count — a link to a
+ * schema file or to a route of the app is not a document link.
+ */
+function linkedDocs(doc, docsById) {
+  const resolveLink = createLinkResolver({
+    docId: doc.id,
+    docs: new Set(docsById.keys()),
+  });
+  const ids = new Set();
+  const pattern = /\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
+  for (const match of doc.text.matchAll(pattern)) {
+    const target = resolveLink(match[2]);
+    if (target.kind !== 'internal') continue;
+    if (!target.href.startsWith('#/doc/')) continue;
+    ids.add(target.href.slice('#/doc/'.length).split('#')[0]);
+  }
+  return ids;
 }

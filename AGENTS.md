@@ -13,7 +13,7 @@ crispspec/
 ├── AGENTS.md          本文
 └── design/            图数据库的 schema + 它的交互式前端
     ├── schema/        节点与边的定义（YAML）
-    ├── content/       说明文档——每个节点一份
+    ├── content/       说明文档——每个节点一份，每个域一份
     ├── scripts/       编译脚本（schema + 文档 → 前端数据）
     ├── tests/         体系一致性测试
     └── src/           前端应用（React + TypeScript + Vite）
@@ -147,10 +147,12 @@ className={clsx('phase-row', selected && 'active')}
 2. 在 `design/schema/edges.yaml` 里声明它与别人的关系（如果它有）。
 3. 在 `design/content/<domain>/<artifact>.md` 写说明文档——
    至少有 `## 目标`，讲清楚它为什么存在、怎么用（暂时不写样例）。
-4. 在 `design/src/mainline/plan.ts` 里把它放进某个阶段的 `outputs`，
+4. 在 `design/content/domains/<domain>.md` 里把它点一遍——
+   域的说明文档必须提到域内的每一种制品（构建会查）。
+5. 在 `design/src/mainline/plan.ts` 里把它放进某个阶段的 `outputs`，
    需要在这一步消费的还要写进 `inputs`（既是输入又是产出 = 可以提前准备）；
    最后写清交接边。
-5. `npm run build`。
+6. `npm run build`。
 
 ### 改关系
 
@@ -167,6 +169,8 @@ className={clsx('phase-row', selected && 'active')}
 
 - 视图组件在 `design/src/components/`
 - 主线组件在 `design/src/mainline/`
+- 域关系图在 `design/src/components/DomainView.tsx`，
+  布局算法在 `design/src/graph/domain-layout.ts`——同样用 `d3-force`
 - 布局算法（力导向、域聚类）在 `design/src/graph/layout.ts`——用 `d3-force`
 - 路由在 `design/src/router.ts`
 - 控件用 Radix UI，图标用 `@radix-ui/react-icons`（见「约定 5」）

@@ -14,6 +14,39 @@ export interface Domain {
   label: string;
   question: string;
   color: string;
+  /** 说明文档的 id——content/ 下的相对路径，去掉 .md。 */
+  doc: string;
+  /** 说明文档的文件路径。 */
+  definitionFile: string;
+  /** 说明文档里「目标」那一段。 */
+  goal: string;
+}
+
+/**
+ * 一条域间关系。
+ *
+ * 关系边定义在制品之间；把两端制品各自的域拿出来，就得到域之间的关系。
+ * 同一对域之间的同一种关系聚合成一条，边数记在 count 里。
+ */
+export interface DomainRelation {
+  /** 关系名。 */
+  relation: string;
+  /** 起点域。 */
+  from: string;
+  /** 终点域。 */
+  to: string;
+  /** 跨了多少条制品级的边。 */
+  count: number;
+  /** 这条关系在说什么。 */
+  meaning: string;
+  /** 基数。 */
+  cardinality: string;
+  /** 这条关系牵出的制品对。 */
+  pairs: { source: string; target: string }[];
+  /** 是不是主线交接。 */
+  mainline: boolean;
+  /** 两端在同一个域里——这样的边不画进域关系图。 */
+  internal: boolean;
 }
 
 export interface Field {

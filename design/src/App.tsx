@@ -5,6 +5,7 @@ import { ArtifactIndex } from './components/ArtifactIndex';
 import { ArtifactPage } from './components/ArtifactPage';
 import { DocPage } from './components/DocPage';
 import { DocsIndex } from './components/DocsIndex';
+import { DomainView } from './components/DomainView';
 import { GraphView } from './components/GraphView';
 import { MainlineView } from './components/MainlineView';
 import { Overview } from './components/Overview';
@@ -27,7 +28,7 @@ function Shell() {
   const route = useRoute();
   const [query, setQuery] = useState('');
 
-  const isCanvas = route.name === 'graph' || route.name === 'mainline';
+  const isCanvas = route.name === 'graph' || route.name === 'domains' || route.name === 'mainline';
 
   return (
     <div className="app">
@@ -35,6 +36,7 @@ function Shell() {
       <main className={isCanvas ? 'main canvas-mode' : 'main page-mode'}>
         {route.name === 'overview' && <Overview />}
         {route.name === 'graph' && <GraphView query={query} />}
+        {route.name === 'domains' && <DomainView query={query} />}
         {route.name === 'mainline' && <MainlineView query={query} />}
         {route.name === 'artifacts' && <ArtifactIndex query={query} />}
         {route.name === 'artifact' && <ArtifactPage type={route.type} />}
