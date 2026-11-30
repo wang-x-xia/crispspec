@@ -1,0 +1,61 @@
+# 域定义
+#
+# 域是"关注点"的横向切分——同一个制品体系可以从几个角度分类，
+# 域回答的是"这一族制品关心什么"。
+# 主线（工作顺序的纵向推进）不在这里，它由前端组件 design/src/mainline/ 表达。
+
+domains:
+  requirement:
+    label: 需求域
+    question: 用户要什么？怎么拆成可交付的单元？
+    color: "#4f9dff"
+
+  contract:
+    label: 契约域
+    question: 数据长什么样？模块间怎么通信？
+    color: "#22c55e"
+
+  behavior:
+    label: 行为域
+    question: 状态怎么变？多个接口怎么协调？
+    color: "#f59e0b"
+
+  code:
+    label: 代码域
+    question: 代码在哪个仓库？逻辑制品怎么映射到物理代码？
+    color: "#a855f7"
+
+  incident:
+    label: 故障域
+    question: 出了什么事？怎么恢复？
+    color: "#ef4444"
+
+  governance:
+    label: 治理域
+    question: 性能底线是什么？用了哪些第三方依赖？
+    color: "#06b6d4"
+
+  access:
+    label: 访问控制域
+    question: 谁能访问什么？权限怎么判定？
+    color: "#f97316"
+
+  delivery:
+    label: 交付域
+    question: 部署到哪？配置怎么管？
+    color: "#ec4899"
+
+  verification:
+    label: 验证域
+    question: 怎么证明这个制品是对的？
+    color: "#84cc16"
+
+  organization:
+    label: 组织单元
+    question: 哪些制品归谁管？
+    color: "#eab308"
+
+  meta:
+    label: 元制品
+    question: 制品本身的结构由谁定义？
+    color: "#64748b"

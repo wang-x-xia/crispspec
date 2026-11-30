@@ -1,11 +1,27 @@
 # Structured Artifacts — 制品体系概览
 
 > 📊 **想看图？** [制品图谱（交互网页）](../) 是本文件的交互式版本：
-> 全部制品 + 全部关系，可筛选、可搜索、可点开看字段定义。
+> 全部节点 + 全部边，可筛选、可搜索、可点开看字段定义。
+
+## 这套体系是什么
+
+**一套图数据库的 schema。** 节点是制品的类型（Requirement、Entity、Pipeline……），
+边是它们之间的关系（`DESCRIBED_BY`、`CONTAINS`、`TESTED_BY`……）。
+整个体系就三样东西：
+
+| | 是什么 | 放在哪 |
+|---|---|---|
+| **节点** | 一种制品的结构——字段、枚举、子结构、ID 规则 | [`schema/nodes/`](../schema/nodes/) |
+| **边** | 一种关系的定义——连的是谁、单向还是双向、边自己带什么 | [`schema/edges.yaml`](../schema/edges.yaml) |
+| **来龙去脉** | 每种制品为什么存在、怎么用、经历过什么 | [`content/`](../content/) 每种制品一份文档 |
+
+**结构化的东西进 YAML，描述性的东西进 Markdown。**
+一条规则贯穿全仓库：结构化定义只写一遍，说明文档不再抄一遍。
+所以文档里的字段表、关系表都被删掉了——它们搬到了 schema 里。
 
 ## 设计原则
 
-1. **两个描述性字段**：每个制品最多包含 `name`（短标题）和 `description`（一句话说明）两个自由文本字段。
+1. **两个描述性字段**：每种制品最多包含 `name`（短标题）和 `description`（一句话说明）两个自由文本字段。
 2. **其余字段皆结构化**：所有非描述性字段必须是可枚举（enum）、可验证（typed reference / pattern）、或可计算的（number / boolean / datetime）。
 3. **ID 即引用**：制品之间通过 typed ID 互相引用，形成可追溯的知识图谱。
 4. **单向熵减**：信息从非结构化（Draft）逐层转化为严格结构化制品，不允许反向退化。
@@ -14,26 +30,41 @@
 
 ## 关系在哪
 
-**关系全部外置。** 制品与制品之间的关系只出现在定义文档末尾的 `## 关联` 表里：
+**关系全部外置。** 一条边由三样东西决定：关系名、起点、终点。
+它们声明在 [`schema/edges.yaml`](../schema/edges.yaml) 里：
 
-| 方向 | 边类型 | 目标制品 |
-|------|--------|---------|
-| `出 →` | `RELATION_NAME` | `目标制品.md` |
-| `← 入` | `RELATION_NAME` | `来源制品.md` |
-| `出 ↔` | `RELATION_NAME` | 双向 |
+```yaml
+- name: DECOMPOSES_INTO
+  from: requirement
+  to: user-story
+  direction: one-way
+  cardinality: "1 : N"
+  meaning: 这条需求在交互层面拆成这些可操作步骤
+```
 
-字段表里**不出现**指向其它制品的字段（`xxx_id`、`xxx_ids`）——
-那是同一件事的重复表述：一边是“关系表里的一行”，一边是“字段表里的一列”。
+同一个关系名可以连不同的两端——这时用 `pairs` 显式列出：
+
+```yaml
+- name: TESTED_BY
+  direction: one-way
+  cardinality: "1 : N"
+  meaning: 这个制品由哪种测试制品验证
+  pairs:
+    - { from: requirement, to: acceptance-test }
+    - { from: user-story, to: scenario-test }
+```
+
+字段表里**不出现**指向其它节点的字段（`xxx_id`、`xxx_ids`）——
+那是同一件事的重复表述：一边是"边表里的一行"，一边是"字段表里的一列"。
 每件制品的字段表只回答一个问题：**这件东西自己有哪些数据**。
 
 | | 表达在 | 例子 |
 |---|---|---|
 | 这件制品**自己**的数据 | 字段表 | `Entity.fields`、`Interface.protocol`、`User Story.story_points` |
-| 这件制品**和谁**有关系 | `## 关联` 表 | `Entity ← Module.CONTAINS`、`User Story → Interface.IMPLEMENTED_BY` |
+| 这件制品**和谁**有关系 | 边表 | `Module -[CONTAINS]-> Entity`、`User Story -[IMPLEMENTED_BY]-> Interface` |
 
-> 实例级的引用（“这条配置覆盖了哪个配置项”“这个故事实现了哪个接口的具体实例”）
+> 实例级的引用（"这条配置覆盖了哪个配置项""这个故事实现了哪个接口的具体实例"）
 > 目前还没有落点——它既不是字段，也不是类型级的关系。
-
 
 ---
 
@@ -50,100 +81,14 @@
 | **故障域** | 故障与恢复 | 出了什么事？怎么恢复？ *(Module 内部域)* |
 | **治理域** | 约束与依赖 | 性能底线是什么？用了哪些第三方依赖？ |
 | **访问控制域** | 身份与授权 | 谁能访问什么？权限怎么判定？ |
+| **交付域** | 环境与配置 | 部署到哪？配置怎么管？ |
+| **验证域** | 行为证明 | 怎么证明这个制品是对的？ |
 
-> **Module** 不是一个域，而是组织单元——类似文件夹，将契约域、行为域、代码域和故障域的制品按服务边界分组。由于模块会随项目演进经历拆分与合并，Module 与 Repository 之间存在 M:N 映射——同一 Module 的代码可能散布在多个 Repository 中，同一 Repository 也可能包含多个 Module 的代码。所有非需求、非治理制品都通过 `CONTAINS` 边归属于某个 Module。
+> **Module** 不是一个域，而是组织单元——类似文件夹，将契约域、行为域、代码域和故障域的节点按服务边界分组。由于模块会随项目演进经历拆分与合并，Module 与 Repository 之间存在 M:N 映射——同一 Module 的代码可能散布在多个 Repository 中，同一 Repository 也可能包含多个 Module 的代码。所有非需求、非治理的制品都通过 `CONTAINS` 边归属于某个 Module。
 
----
-
-## 制品总览
-
-### 需求域
-
-| 制品类型 | ID 模式 | 文件 | 用途 |
-|---------|---------|------|------|
-| [Draft](requirement/draft.md) | `DRAFT-\d+` | `requirement/draft.md` | 唯一的非结构化入口——未经任何加工的原始输入文本 |
-| [Requirement](requirement/requirement.md) | `REQ-\d+` | `requirement/requirement.md` | 解析 Draft 得到的精确需求——由多个业务概念描述，向下拆分成多个用户故事 |
-| [User Story](requirement/user-story.md) | `US-\d+` | `requirement/user-story.md` | 需求在交互层面拆出的可操作步骤——每一步一个可独立验收的行为切片 |
-| [Business Concept](requirement/business-concept.md) | `BC-\d+` | `requirement/business-concept.md` | 项目的字典——给每一个被提及的概念一个唯一定义 |
-
-### 契约域
-
-| 制品类型 | ID 模式 | 文件 | 用途 |
-|---------|---------|------|------|
-| [Entity](contract/entity.md) | `ENT-\d+` | `contract/entity.md` | 数据结构契约——实体与字段定义 |
-| [Interface](contract/interface.md) | `API-\d+` | `contract/interface.md` | 同步 API 契约——请求、响应、错误码 |
-| [Event](contract/event.md) | `EVT-\d+` | `contract/event.md` | 异步通信契约——领域事件 |
-| [Error](contract/error.md) | `ERR-\d+` | `contract/error.md` | 错误目录——统一错误码、状态码、重试策略 |
-
-### 行为域
-
-| 制品类型 | ID 模式 | 文件 | 用途 |
-|---------|---------|------|------|
-| [Process](behavior/process.md) | `PROC-\d+` | `behavior/process.md` | 单实体状态机——状态集合、转换规则、守卫条件 |
-| [Orchestration](behavior/orchestration.md) | `ORCH-\d+` | `behavior/orchestration.md` | 跨模块 Interface 编排——分布式事务、多步协调 |
-| [Reaction](behavior/reaction.md) | `SUB-\d+` | `behavior/reaction.md` | 事件反应器——模块响应领域事件自动执行 |
-| [Schedule](behavior/schedule.md) | `SCH-\d+` | `behavior/schedule.md` | 定时任务——按 cron 或固定间隔周期执行 |
-
-### 代码域
-
-| 制品类型 | ID 模式 | 文件 | 用途 |
-|---------|---------|------|------|
-| [Repository](code/repository.md) | `REPO-\d+` | `code/repository.md` | 代码仓库——URL、默认分支、语言栈 |
-| [Code Ref](code/code-ref.md) | `CREF-\d+` | `code/code-ref.md` | 代码映射——制品到源码位置（仓库、文件路径、符号）的追溯引用 |
-
-### 故障域
-
-| 制品类型 | ID 模式 | 文件 | 用途 |
-|---------|---------|------|------|
-| [Incident](incident/incident.md) | `INC-\d+` | `incident/incident.md` | 故障定义——故障类型、影响范围、处理流程 |
-| [Runbook](incident/runbook.md) | `RB-\d+` | `incident/runbook.md` | 运维手册——标准化操作步骤 |
-| [Playbook](incident/playbook.md) | `PB-\d+` | `incident/playbook.md` | 应急响应预案——故障场景、处置步骤 |
-### 治理域
-
-| 制品类型 | ID 模式 | 文件 | 用途 |
-|---------|---------|------|------|
-| [Constraint](governance/constraint.md) | `CON-\d+` | `governance/constraint.md` | 性能、安全、合规等可验证约束 |
-| [Metric](governance/metric.md) | `MET-\d+` | `governance/metric.md` | 度量指标——单位、聚合方式、优化方向 |
-| [Dependency](governance/dependency.md) | `DEP-\d+` | `governance/dependency.md` | 第三方依赖——包名、版本范围、许可证 |
-
-### 访问控制域
-
-| 制品类型 | ID 模式 | 文件 | 用途 |
-|---------|---------|------|------|
-| [Role](access/role.md) | `ROLE-\d+` | `access/role.md` | 参与者角色——身份条件、权限集合、继承关系 |
-| [Permission](access/permission.md) | `PERM-\d+` | `access/permission.md` | 授权条目——动作 × 资源 × 效果 |
-
-> 访问控制域原为治理域下的 RBAC 子系统，因“身份与授权”和“约束与依赖”关注点不同而独立。
-> 模型设计（RBAC 层级、显式否定优先）见 [RBAC — 访问控制子系统](access/concepts.md)。
-
-### 组织单元
-
-| 制品类型 | ID 模式 | 文件 | 用途 |
-|---------|---------|------|------|
-| [Module](module/module.md) | `MOD-\d+` | `module/module.md` | 组织容器——按服务边界将制品分组、声明依赖、映射源码 |
-
-### 环境与配置域
-
-| 制品类型 | ID 模式 | 文件 | 用途 |
-|---------|---------|------|------|
-| [Environment](delivery/environment.md) | `ENV-\d+` | `delivery/environment.md` | 部署目标——类型（dev / staging / prod）、地域、URL、配置基线 |
-| [Pipeline](delivery/pipeline.md) | `PIPE-\d+` | `delivery/pipeline.md` | 交付流程——从提交到上线的阶段序列、质量关卡、触发条件 |
-| [Configuration](delivery/configuration.md) | `CONF-\d+` | `delivery/configuration.md` | 配置项——键名、类型、默认值、验证规则 |
-| [Config Set](delivery/config-set.md) | `CSET-\d+` | `delivery/config-set.md` | 配置集合——按环境/模块分组的配置项及覆盖值 |
-| [Secret](delivery/secret.md) | `SEC-\d+` | `delivery/secret.md` | 敏感信息——密码、密钥、证书、API Token |
-
-> 环境与配置域是全局的，不受单个 Module 管辖。Pipeline 通过 `BUILDS` 引用 Module，通过 `DEPLOYS_TO` 引用 Environment，通过 `GATES_ON` 引用治理域的 Constraint 作为质量关卡。Environment 通过 `USES_CONFIG` 引用 Config Set，Config Set 通过 `OVERRIDES` 引用 Configuration。
-
-### 验证（测试制品）
-
-| 配对域 | 制品类型 | ID 模式 | 文件 | 验证对象 |
-|--------|---------|---------|------|---------|
-| 需求 | [Acceptance Test](test/acceptance-test.md) | `AT-\d+` | `test/acceptance-test.md` | Requirement |
-| 需求 | [Scenario Test](test/scenario-test.md) | `ST-\d+` | `test/scenario-test.md` | User Story |
-| 组织 | [Integration Test](test/integration-test.md) | `IT-\d+` | `test/integration-test.md` | Module 间交互 |
-| 契约 | [Contract Test](test/contract-test.md) | `CT-\d+` | `test/contract-test.md` | Interface 契约 |
-| 行为 | [Transition Test](test/transition-test.md) | `TT-\d+` | `test/transition-test.md` | Process 状态转换 |
-| 治理 | [Benchmark](test/benchmark.md) | `BM-\d+` | `test/benchmark.md` | Constraint 指标达标 |
+制品类型清单在 [`schema/nodes/`](../schema/nodes/)（一个域一份文件），
+每种制品的字段、枚举与子结构都在那里；每种制品的来历在
+[`content/`](../content/) 里同名的那份文档。
 
 ---
 
@@ -176,7 +121,7 @@ Requirement ──── DESCRIBED_BY ────▶ 多个 Business Concept
 每个词都要能在字典里查到唯一定义。详见 [Business Concept](requirement/business-concept.md)。
 
 **需求不区分概念的语义位置。** 执行者、条件、动作、结果这些角色，
-由每个 Business Concept 自己的 `as` 映射决定：
+由每个 Business Concept 自己的 `AS` 映射决定：
 映射到 Role 的是执行者，映射到 Entity 字段的是条件，映射到 Interface 的是动作。
 需求只负责说"这句话涉及这些概念"，剩下的交给业务概念自己解释。
 
@@ -189,6 +134,12 @@ Requirement ──── DESCRIBED_BY ────▶ 多个 Business Concept
 
 域是"关注点"的横向切分，主线是"工作顺序"的纵向推进——两者正交。
 全部制品被主线阶段串成一条不重不漏的链，每一步都由一条**真实存在的关系边**交接。
+
+主线不写在 YAML 里——它是**一个前端组件**：
+[`design/src/mainline/`](../src/mainline/) 里的 `plan.ts` 描述阶段，
+`Mainline.tsx` 把它画出来。
+这不只是实现细节的转移：主线的表达方式（阶段怎么分组、怎么标注、怎么展开）
+还在演进，用配置文件会把它钉死；写成组件，想怎么表达就怎么表达。
 
 每个阶段有两份清单：
 
@@ -203,17 +154,17 @@ Requirement ──── DESCRIBED_BY ────▶ 多个 Business Concept
 第一步「意图捕获」只做**保存**：关于软件产品的原始文本原样存成 Draft，
 不解释、不结构化、不补全——加工从「解析Draft」那一步才开始。
 
-| # | 阶段 | 回答什么 | 输入 | 产出 | 交接 | 内部接线 |
-|---|------|---------|------|------|------|--------|
-| 1 | 意图捕获 | 人类给出的原始输入是什么？ | — | Draft | — | — |
-| 2 | 解析Draft | 原始输入该怎么读成精确的需求？ | Draft / Business Concept | Requirement / Business Concept | `DISAMBIGUATED_INTO` | `DESCRIBED_BY` |
-| 3 | 需求分解 | 一个复杂流程拆成多少步可操作的？ | Requirement / Business Concept | User Story / Business Concept | `DECOMPOSES_INTO` | — |
-| 4 | 入口模块 | 每个 User Story 由哪个模块负责开发？ | User Story / Module | Module | `ASSIGNED_TO` | — |
-| 5 | 模块设计 | 这个模块长什么样？接口、数据与行为怎么定？ | User Story / Module / Interface / Entity / Event / Error | Interface / Entity / Event / Error / Process / Orchestration / Reaction / Schedule | `IMPLEMENTED_BY`、`CONTAINS` | `USES_TYPE`、`RETURNS`、`PROJECTS_FROM`、`TRANSITIONS`、`TRIGGERS`、`COMPOSES`、`LISTENS_TO`、`TARGETS` |
-| 6 | 代码落地 | 逻辑制品对应哪些源码？ | Module / Repository | Code Ref / Repository | `CONTAINS` | `LOCATED_IN` |
-| 7 | 验证闭环 | 怎么证明这个制品是对的？ | Requirement / User Story / Interface / Process / Module / Constraint | Acceptance / Scenario / Contract / Transition / Integration Test、Benchmark | `TESTED_BY` | — |
-| 8 | 交付上线 | 部署到哪？配置怎么管？ | Module / Environment / Config Set / Configuration / Secret | Pipeline / Environment / Config Set / Configuration / Secret | `BUILDS` | `DEPLOYS_TO`、`USES_CONFIG`、`OVERRIDES`、`REQUIRES` |
-| 9 | 运维反馈 | 出了什么事？怎么恢复？ | Entity | Incident / Runbook / Playbook | `AFFECTS` | `RESOLVED_BY`、`HANDLES` |
+| # | 阶段 | 回答什么 |
+|---|------|---------|
+| 1 | 意图捕获 | 人类给出的原始输入是什么？ |
+| 2 | 解析Draft | 原始输入该怎么读成精确的需求？ |
+| 3 | 需求分解 | 一个复杂流程拆成多少步可操作的？ |
+| 4 | 入口模块 | 每个 User Story 由哪个模块负责开发？ |
+| 5 | 模块设计 | 这个模块长什么样？接口、数据与行为怎么定？ |
+| 6 | 代码落地 | 逻辑制品对应哪些源码？ |
+| 7 | 验证闭环 | 怎么证明这个制品是对的？ |
+| 8 | 交付上线 | 部署到哪？配置怎么管？ |
+| 9 | 运维反馈 | 出了什么事？怎么恢复？ |
 
 **先定入口模块，再设计模块。** 每个 User Story 恰好对应一个模块
 （`ASSIGNED_TO`，基数 1 → 1）——这条故事从哪个模块进、由谁开发。
@@ -225,7 +176,7 @@ Requirement ──── DESCRIBED_BY ────▶ 多个 Business Concept
 都是同一个模块的设计。接口与实体先定下来，行为就在它们之上展开，
 所以它们既是这一步的输入，也是这一步的产出。
 
-**模块里的东西不是一袋散件。** 每个阶段有两类关系边：
+**模块里的东西不是一袋散件。** 每个阶段有两类边：
 
 - **交接** —— 这一步与上游（或其它阶段）的接口
 - **内部接线** —— 两端都是这一步自己的产出，它们怎么互相咬合
@@ -253,31 +204,23 @@ Requirement ──── DESCRIBED_BY ────▶ 多个 Business Concept
 横切关注点——它们不推进主线，但贯穿主线全程：
 它们的产出都是早已备好的东西（产出 ⊆ 输入），所以不往前推任何一步。
 
-| 阶段 | 回答什么 | 输入 | 产出 | 交接 |
-|------|---------|------|------|------|
-| 治理约束 | 底线是什么？依赖了谁？ | Module / Constraint / Metric / Dependency | Constraint / Metric / Dependency | `CONSTRAINED_BY`、`MEASURES`、`DEPENDS_ON` |
-| 访问控制 | 谁能访问什么？ | Interface / Secret / Role / Permission | Role / Permission | `AUTHORIZED_BY`、`HAS_PERMISSION` |
-| 制品结构 | 每个制品的结构由谁定义？ | Type Def | Type Def | — |
+| 阶段 | 回答什么 |
+|------|---------|
+| 治理约束 | 底线是什么？依赖了谁？ |
+| 访问控制 | 谁能访问什么？ |
+| 制品结构 | 每个制品的结构由谁定义？ |
 
-> “语义对齐”曾经是主线上的一个独立阶段，但它其实不交付任何制品——
-> 业务概念到技术制品的映射是一条**关系**（`AS`），不是一件东西。
+> "语义对齐"曾经是主线上的一个独立阶段，但它其实不交付任何制品——
+> 业务概念到技术制品的映射是一条**边**（`AS`），不是一件东西。
 > 所以它不进主线：语义对齐在「体系图」里表达，主线只管工作顺序。
-
-> 主线声明在 [`artifacts.yaml`](../data/artifacts.yaml) 的 `mainline:` 段，
-> 可视化页面里的「开发主线」视图就是它——
-> **只呈现骨架**：阶段、输入、产出与每个阶段的交接清单；
-> 关系边属于体系图，不画在这里。
-> 三条约束由构建脚本保证：**每种制品恰好归属于一个阶段**（第一个产出它的阶段），
-> **每个输入都真的被某个阶段产出**，
-> **每条交接都是真实存在的关系边**——改了关系却忘了改主线，前端就构建不过。
 
 ---
 
 ## 制品关系图
 
 > 下面的静态图是 [制品图谱（交互网页）](../) 的简化版——
-> 网页版由每份制品定义的 `## 关联` 表自动生成，能看到关系类型、出入方向，
-> 以及 Business Concept 的映射边（本图里没有）。
+> 网页版由 [`schema/edges.yaml`](../schema/edges.yaml) 自动生成，
+> 能看到关系类型、出入方向，以及 Business Concept 的映射边（本图里没有）。
 
 ### 跨域总览
 
@@ -324,7 +267,7 @@ graph TD
         subgraph code["代码域"]
             CREF["Code Ref"] -->|LOCATED_IN| REPO["Repository"]
         end
-        
+
         subgraph incident["故障域"]
             INC["Incident"] -->|RESOLVED_BY| RB["Runbook"]
             PB["Playbook"] -->|HANDLES| INC
@@ -366,8 +309,8 @@ graph TD
     SUB -->|LISTENS_TO| EVT
 
     %% 契约/行为 → 代码
-    API -.->|MAPPED_TO| CREF
-    PROC -.->|MAPPED_TO| CREF
+    API -.->|IMPLEMENTS| CREF
+    PROC -.->|IMPLEMENTS| CREF
 
     %% 业务概念的映射（as）
     BC -->|AS| API & ENT & EVT & ERR
@@ -379,7 +322,7 @@ graph TD
 
     %% → 治理
     module_boundary -->|DEPENDS_ON| DEP
-    
+
     %% → 故障域
     INC -->|AFFECTS| ENT
 

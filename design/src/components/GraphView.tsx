@@ -1,13 +1,13 @@
 import { useMemo, useState } from 'react';
 
-import { artifacts, content, domains, edges, phases, relationTypes } from '../data';
+import { artifacts, content, domains, edges, relationTypes } from '../data';
 import { buildGraph } from '../graph/layout';
 import { ArtifactPanel } from './ArtifactPanel';
 import { GraphCanvas, type LayoutMode } from './GraphCanvas';
 
 /** The schema view: every artifact type and every relation between them. */
 export function GraphView({ query }: { query: string }) {
-  const model = useMemo(() => buildGraph(artifacts, edges, phases, 'schema'), []);
+  const model = useMemo(() => buildGraph(artifacts, edges), []);
 
   const [layout, setLayout] = useState<LayoutMode>('force');
   const [showLabels, setShowLabels] = useState(true);
@@ -133,8 +133,6 @@ export function GraphView({ query }: { query: string }) {
       <section className="canvas">
         <GraphCanvas
           model={model}
-          mode="schema"
-          phases={phases}
           layout={layout}
           showLabels={showLabels}
           dimMode={dimMode}
@@ -143,7 +141,6 @@ export function GraphView({ query }: { query: string }) {
           visibleDomains={visibleDomains}
           visibleRelations={visibleRelations}
           onSelectNode={setSelectedId}
-          onSelectPhase={() => undefined}
         />
         <div className="overlay stats">
           <span>

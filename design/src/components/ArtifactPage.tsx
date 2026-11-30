@@ -1,4 +1,4 @@
-import { artifactById, content, docById, phaseById } from '../data';
+import { artifactById, content, docById, phaseById, relationTypes } from '../data';
 import { Markdown } from './Markdown';
 
 /** The full page of one artifact type. */
@@ -52,14 +52,13 @@ export function ArtifactPage({ type }: { type: string }) {
             )}
             {artifact.lateral && <span className="badge">横切</span>}
             <a className="badge link" href={`#/doc/${artifact.definition}`}>
-              定义文档
+              说明文档
             </a>
           </div>
         </div>
       </header>
 
       {artifact.goal && <p className="goal">{artifact.goal}</p>}
-      {artifact.notes && <p className="muted">{artifact.notes}</p>}
 
       {artifact.fields.length > 0 && (
         <section className="section">
@@ -167,7 +166,7 @@ export function ArtifactPage({ type }: { type: string }) {
 
       {doc && (
         <section className="section">
-          <h2>完整定义</h2>
+          <h2>完整说明</h2>
           <Markdown html={doc.html} diagrams={doc.mermaid} />
         </section>
       )}
@@ -190,13 +189,16 @@ function RelationColumn({
         {relations.map((relation) => {
           const other = artifactById.get(relation.id);
           if (!other) return null;
+          const type = relationTypes.find((item) => item.name === relation.relation);
           return (
             <li key={`${relation.relation}-${relation.id}`}>
               <a className="rel-link" href={`#/artifact/${other.id}`}>
                 <span className="rel">{relation.relation}</span>
                 <span className="tgt">{other.name}</span>
+                {type?.cardinality && <span className="cardinality">{type.cardinality}</span>}
                 {relation.mainline && <span className="tag">主线</span>}
               </a>
+              {type?.meaning && <p className="rel-meaning">{type.meaning}</p>}
             </li>
           );
         })}

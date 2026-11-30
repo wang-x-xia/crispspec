@@ -17,7 +17,7 @@ export function ArtifactPanel({
       <div className="empty">
         点击图中的节点
         <br />
-        查看制品定义与关系
+        查看制品结构与关系
       </div>
     );
   }
@@ -56,7 +56,6 @@ export function ArtifactPanel({
       </div>
 
       {artifact.purpose && <p className="note">{artifact.purpose}</p>}
-      {artifact.notes && <p className="note">{artifact.notes}</p>}
 
       {artifact.fields.length > 0 && (
         <>
@@ -100,22 +99,6 @@ export function ArtifactPanel({
         </div>
       ))}
 
-      {artifact.mappings.length > 0 && (
-        <>
-          <h4>映射到内部制品（as）</h4>
-          <ul className="rel-list">
-            {artifact.mappings.map((mapping) => (
-              <li key={`${mapping.artifactType}-${mapping.artifactId}`}>
-                <div className="rel-link">
-                  <span className="rel">{mapping.artifactType}</span>
-                  <span className="tgt">{mapping.artifactId}</span>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-
       {outgoing.length > 0 && (
         <>
           <h4>出向关系 ({outgoing.length})</h4>
@@ -153,9 +136,9 @@ export function ArtifactPanel({
         </p>
       )}
 
-      <h4>定义文档</h4>
+      <h4>说明文档</h4>
       <p className="note">
-        <a href={`#/artifact/${artifact.id}`}>打开完整定义 →</a>
+        <a href={`#/doc/${artifact.definition}`}>打开说明文档 →</a>
       </p>
     </div>
   );

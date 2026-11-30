@@ -8,72 +8,8 @@ Module 与 Repository 之间是 **M:N** 映射：同一个 Module 的代码可�
 
 ---
 
-## 字段定义
+## 为什么模块与仓库是多对多
 
-| 字段 | 类型 | 约束 | 说明 |
-|------|------|------|------|
-| `id` | string | `REPO-\d+` | 唯一标识符 |
-| `name` | string | ≤ 80 字符 | **描述性** — 仓库名称 |
-| `description` | string | ≤ 200 字符 | **描述性** — 一句话说明 |
-| `url` | string | URL | 仓库地址（如 `https://github.com/org/repo`） |
-| `default_branch` | string | | 默认分支（如 `main`、`master`） |
-| `language` | enum | 见下方 | 主要语言 |
-| `visibility` | enum | 见下方 | 可见性 |
-
-### language 枚举
-
-| 值 | 含义 |
-|----|------|
-| `PYTHON` | Python |
-| `TYPESCRIPT` | TypeScript / JavaScript |
-| `JAVA` | Java / Kotlin |
-| `GO` | Go |
-| `RUST` | Rust |
-| `C_SHARP` | C# / .NET |
-| `CPP` | C / C++ |
-| `SHELL` | Shell 脚本 |
-| `POLYGLOT` | 多语言仓库 |
-
-### visibility 枚举
-
-| 值 | 含义 |
-|----|------|
-| `PUBLIC` | 公开仓库 |
-| `PRIVATE` | 私有仓库 |
-
----
-
-## 格式
-
-```yaml
-id: "REPO-1"
-name: "crispspec"
-description: "CrispSpec 结构化制品体系的主仓库"
-
-url: "https://github.com/org/crispspec"
-default_branch: "main"
-language: PYTHON
-visibility: PUBLIC
-
-```
-
-```yaml
-id: "REPO-2"
-name: "crispspec-schemas"
-description: "各领域制品的 YAML schema 定义仓库"
-
-url: "https://github.com/org/crispspec-schemas"
-default_branch: "main"
-language: PYTHON
-visibility: PRIVATE
-
-```
-
----
-
-## 关联
-
-| 方向 | 边类型 | 目标制品 |
-|------|--------|---------|
-| 出 → | `HOSTS` | [Module](../module/module.md) |
-| ← 入 | `LOCATED_IN` | [Code Ref](code-ref.md) |
+同一个模块的代码可能散布在多个仓库里（monorepo 拆分、微服务多仓），
+同一个仓库也可能装着多个模块的代码（monorepo）。
+所以这两者之间是 M:N 映射——它由边表达，不落在字段里。

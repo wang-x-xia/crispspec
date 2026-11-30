@@ -1,8 +1,7 @@
-import { artifacts, content, domains, phaseById, phases } from '../data';
+import { artifacts, content, domains, phases, stats } from '../data';
 
 /** The landing page: what this is, and where everything lives. */
 export function Overview() {
-  const stats = content.stats;
   const summary =
     (content.meta.summary as string | undefined) ??
     '软件生命周期内的一切，都由严谨的结构化制品来定义和驱动。';
@@ -58,7 +57,8 @@ export function Overview() {
       <section className="section">
         <h2>制品总览</h2>
         <p className="muted">
-          35 种制品，每一种都有一份定义文档——字段、枚举、关系都在文档里，图和清单都是从它们生成的。
+          {artifacts.length} 种制品，每一种都有一份说明文档——文档讲它的来龙去脉，
+          结构写在 <code>design/schema/</code> 的 YAML 里，图和清单都是从它们生成的。
         </p>
         <table className="grid">
           <thead>
@@ -93,52 +93,57 @@ export function Overview() {
       </section>
 
       <section className="section">
+        <h2>共享值类型</h2>
+        <p className="muted">
+          这几个类型没有 ID，不会独立存在于图里——它们只是“某个字段的形状”，
+          被节点与边直接引用。声明在 <code>design/schema/system.yaml</code>。
+        </p>
+        <div className="enum-grid">
+          {content.types.map((type) => (
+            <article key={type.name} className="enum-card">
+              <h3 className="mono">{type.name}</h3>
+              <p className="muted small">{type.desc}</p>
+              <table className="grid compact">
+                <thead>
+                  <tr>
+                    <th>字段</th>
+                    <th>类型</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {type.fields.map((field) => (
+                    <tr key={field.name}>
+                      <td className="mono name">{field.name}</td>
+                      <td className="mono">{field.type}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="section">
         <h2>开发主线</h2>
         <p className="muted">
           域是"关注点"的横向切分，主线是"工作顺序"的纵向推进。
           每个阶段分「输入」与「产出」——输入是这一步消费的东西，产出是这一步交付的东西；
           既在输入又在产出里的，是早已备好、到此已经就位的东西。
         </p>
-        <table className="grid">
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>阶段</th>
-              <th>回答什么</th>
-              <th>输入</th>
-              <th>产出</th>
-            </tr>
-          </thead>
-          <tbody>
-            {phases.map((phase, index) => (
-              <tr key={phase.id} className={phase.lateral ? 'lateral' : undefined}>
-                <td>{phase.lateral ? '横切' : index + 1}</td>
-                <td>
-                  {phase.label}
-                  {phase.inModule && <span className="tag module">模块内</span>}
-                </td>
-                <td className="muted">{phase.question}</td>
-                <td>
-                  {phase.inputs.length === 0 ? (
-                    <span className="muted">—</span>
-                  ) : (
-                    phase.inputs.map((id) => <ArtifactChip key={id} id={id} />)
-                  )}
-                </td>
-                <td>
-                  {phase.outputs.length === 0 ? (
-                    <span className="muted">—</span>
-                  ) : (
-                    phase.outputs.map((id) => <ArtifactChip key={id} id={id} />)
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <ol className="phase-summary">
+          {phases.map((phase, index) => (
+            <li key={phase.id} className={phase.lateral ? 'lateral' : undefined}>
+              <span className="step">{phase.lateral ? '横切' : index + 1}</span>
+              <a href="#/mainline">{phase.label}</a>
+              <span className="muted">{phase.question}</span>
+            </li>
+          ))}
+        </ol>
         <p className="muted small">
-          横切阶段不推进主线，它涉及的东西贯穿全程。阶段归属见
-          <code>design/data/artifacts.yaml</code> 的 <code>mainline:</code> 段。
+          主线不是配置文件，而是一段前端代码：
+          <code>src/mainline/plan.ts</code> 描述阶段，<code>src/mainline/Mainline.tsx</code> 把它画出来。
+          完整阶段、输入产出与交接边见<a href="#/mainline">开发主线</a>。
         </p>
       </section>
 
@@ -174,16 +179,5 @@ function Stat({ value, label }: { value: number; label: string }) {
       <b>{value}</b>
       <span>{label}</span>
     </div>
-  );
-}
-
-function ArtifactChip({ id }: { id: string }) {
-  const artifact = artifacts.find((item) => item.id === id);
-  if (!artifact) return null;
-  const phase = artifact.phase ? phaseById.get(artifact.phase) : undefined;
-  return (
-    <a className="chip" href={`#/artifact/${artifact.id}`} title={phase ? `${phase.label}` : undefined}>
-      {artifact.name}
-    </a>
   );
 }

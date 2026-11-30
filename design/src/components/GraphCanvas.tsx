@@ -1,17 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
-import type { Phase } from '../types';
 import { content } from '../data';
 import {
-  type Band,
   type GraphModel,
   type SimEdge,
   type SimNode,
-  BAND_TOP,
-  ROW,
   edgeGeometry,
   layoutDomain,
-  layoutMainline,
   layoutRadial,
   seedPositions,
   stepForce,
@@ -21,8 +16,6 @@ export type LayoutMode = 'force' | 'domain' | 'radial';
 
 export interface GraphCanvasProps {
   model: GraphModel;
-  mode: 'schema' | 'mainline';
-  phases: Phase[];
   layout: LayoutMode;
   showLabels: boolean;
   dimMode: boolean;
@@ -31,7 +24,6 @@ export interface GraphCanvasProps {
   visibleDomains: Set<string>;
   visibleRelations: Set<string>;
   onSelectNode: (id: string | null) => void;
-  onSelectPhase: (id: string) => void;
 }
 
 interface Transform {
@@ -46,8 +38,6 @@ const CONTAINER_ID = 'module';
 export function GraphCanvas(props: GraphCanvasProps) {
   const {
     model,
-    mode,
-    phases,
     layout,
     showLabels,
     dimMode,
@@ -56,7 +46,6 @@ export function GraphCanvas(props: GraphCanvasProps) {
     visibleDomains,
     visibleRelations,
     onSelectNode,
-    onSelectPhase,
   } = props;
 
   const svgRef = useRef<SVGSVGElement | null>(null);
@@ -71,18 +60,10 @@ export function GraphCanvas(props: GraphCanvasProps) {
   const panRef = useRef<{ x: number; y: number; tx: number; ty: number } | null>(null);
 
   const [size, setSize] = useState({ width: 1200, height: 800 });
-  const [bands, setBands] = useState<Band[]>([]);
 
   // ── Layout ──────────────────────────────────────────────────────────
   const relayout = useCallback(
     (width: number, height: number) => {
-      if (mode === 'mainline') {
-        const next = layoutMainline(model, phases, Math.max(400, width - 40));
-        setBands(next);
-        transformRef.current = { x: 20, y: 10, k: 1 };
-        autoFitRef.current = false;
-        return;
-      }
       for (const node of model.nodes) {
         node.fx = null;
         node.fy = null;
@@ -93,13 +74,13 @@ export function GraphCanvas(props: GraphCanvasProps) {
       alphaRef.current = 1;
       autoFitRef.current = true;
     },
-    [layout, mode, model, phases],
+    [layout, model],
   );
 
   useLayoutEffect(() => {
     relayout(size.width, size.height);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [layout, mode, model]);
+  }, [layout, model]);
 
   useEffect(() => {
     const element = svgRef.current;
@@ -128,13 +109,8 @@ export function GraphCanvas(props: GraphCanvasProps) {
     const hasQuery = needle.length > 0;
 
     const nodeVisible = (node: SimNode) => visibleDomains.has(node.domain);
-    const edgeVisible = (edge: SimEdge) => {
-      // 主线视图只画阶段内部的接线；体系图画全部关系（按类型筛选）。
-      if (mode === 'mainline') {
-        return edge.internal && nodeVisible(edge.source) && nodeVisible(edge.target);
-      }
-      return visibleRelations.has(edge.relation) && nodeVisible(edge.source) && nodeVisible(edge.target);
-    };
+    const edgeVisible = (edge: SimEdge) =>
+      visibleRelations.has(edge.relation) && nodeVisible(edge.source) && nodeVisible(edge.target);
 
     for (const node of model.nodes) {
       const element = nodeRefs.current.get(node.key);
@@ -166,7 +142,6 @@ export function GraphCanvas(props: GraphCanvasProps) {
       let classes = 'edge';
       if (edge.bidirectional) classes += ' both';
       if (edge.mainline) classes += ' main';
-      if (edge.internal) classes += ' internal';
       if (edge.relation === 'CONTAINS') classes += ' contain';
       if (dimMode && selectedId && !touches) classes += ' dim';
       if (touches) classes += ' hot';
@@ -182,7 +157,7 @@ export function GraphCanvas(props: GraphCanvasProps) {
         label.setAttribute('class', labelClasses);
       }
     }
-  }, [dimMode, mode, model, query, selectedId, showLabels, visibleDomains, visibleRelations]);
+  }, [dimMode, model, query, selectedId, showLabels, visibleDomains, visibleRelations]);
 
   const paintGeometry = useCallback(() => {
     for (const node of model.nodes) {
@@ -211,11 +186,6 @@ export function GraphCanvas(props: GraphCanvasProps) {
   }, []);
 
   const fitToView = useCallback(() => {
-    if (mode === 'mainline') {
-      transformRef.current = { x: 20, y: 10, k: 1 };
-      applyTransform();
-      return;
-    }
     const visible = model.nodes.filter((node) => visibleDomains.has(node.domain));
     if (visible.length === 0) return;
     let minX = Infinity;
@@ -240,25 +210,25 @@ export function GraphCanvas(props: GraphCanvasProps) {
       y: size.height / 2 - ((minY + maxY) / 2) * k,
     };
     applyTransform();
-  }, [applyTransform, mode, model.nodes, size, visibleDomains]);
+  }, [applyTransform, model.nodes, size, visibleDomains]);
 
   // ── Simulation loop ─────────────────────────────────────────────────
   useEffect(() => {
     let frame = 0;
     const tick = () => {
-      if (mode === 'schema' && layout === 'force') {
+      if (layout === 'force') {
         if (alphaRef.current > 0.005) {
           stepForce(model, alphaRef.current, size.width, size.height);
           alphaRef.current *= 0.97;
         }
-      } else if (mode === 'schema' && alphaRef.current > 0.02) {
+      } else if (alphaRef.current > 0.02) {
         if (layout === 'domain') layoutDomain(model, size.width, size.height);
         else layoutRadial(model, size.width, size.height);
         alphaRef.current *= 0.9;
       }
       paintGeometry();
       paint();
-      if (autoFitRef.current && mode === 'schema') {
+      if (autoFitRef.current) {
         // Keep the graph framed while the layout settles.
         fitToView();
       }
@@ -266,7 +236,7 @@ export function GraphCanvas(props: GraphCanvasProps) {
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [fitToView, layout, mode, model, paint, paintGeometry, size]);
+  }, [fitToView, layout, model, paint, paintGeometry, size]);
 
   // Repaint whenever the filters or the selection change.
   useEffect(() => {
@@ -341,8 +311,7 @@ export function GraphCanvas(props: GraphCanvasProps) {
   const onClick = useCallback(
     (event: React.MouseEvent<SVGSVGElement>) => {
       const target = event.target as Element;
-      const hit = target.closest?.('.node, .band');
-      if (hit && hit.classList.contains('band')) return;
+      const hit = target.closest?.('.node');
       if (!hit) onSelectNode(null);
     },
     [onSelectNode],
@@ -374,16 +343,6 @@ export function GraphCanvas(props: GraphCanvasProps) {
     (event: React.WheelEvent<SVGSVGElement>) => {
       event.preventDefault();
       const current = transformRef.current;
-      if (mode === 'mainline') {
-        // The mainline is taller than the viewport — the wheel scrolls it.
-        transformRef.current = {
-          ...current,
-          x: current.x - event.deltaX,
-          y: current.y - event.deltaY,
-        };
-        applyTransform();
-        return;
-      }
       const rect = svgRef.current?.getBoundingClientRect();
       if (!rect) return;
       const mx = event.clientX - rect.left;
@@ -399,7 +358,7 @@ export function GraphCanvas(props: GraphCanvasProps) {
       };
       applyTransform();
     },
-    [applyTransform, mode],
+    [applyTransform],
   );
 
   useEffect(() => {
@@ -417,7 +376,7 @@ export function GraphCanvas(props: GraphCanvasProps) {
 
   useEffect(() => {
     applyTransform();
-  }, [applyTransform, bands]);
+  }, [applyTransform]);
 
   const domainColor = useMemo(() => new Map(content.domains.map((domain) => [domain.key, domain.color])), []);
 
@@ -446,7 +405,6 @@ export function GraphCanvas(props: GraphCanvasProps) {
         </marker>
       </defs>
       <g ref={viewportRef}>
-        {mode === 'mainline' && <BandLayer bands={bands} model={model} onSelectPhase={onSelectPhase} />}
         <g className="edge-layer">
           {model.edges.map((edge) => (
             <path
@@ -516,82 +474,6 @@ export function GraphCanvas(props: GraphCanvasProps) {
         </g>
       </g>
     </svg>
-  );
-}
-
-/** The phase bands of the mainline view. */
-function BandLayer({
-  bands,
-  model,
-  onSelectPhase,
-}: {
-  bands: Band[];
-  model: GraphModel;
-  onSelectPhase: (id: string) => void;
-}) {
-  const width = model.size.width;
-
-  // 模块内部的那些阶段被一个框框住——它们属于某一个模块。
-  const inModule = bands.filter((band) => band.inModule);
-  const first = inModule[0];
-  const last = inModule[inModule.length - 1];
-  const frame =
-    first && last
-      ? { top: first.top - 14, bottom: last.top + last.height + 14, labelY: first.top + 26 }
-      : null;
-
-  return (
-    <g className="band-layer">
-      {bands.length > 1 && (
-        <path
-          className="spine"
-          d={`M 34 ${bands[0].top + 30} L 34 ${bands[bands.length - 1].top + 30}`}
-        />
-      )}
-      {bands.map((band) => (
-        <g
-          key={band.phase.id}
-          className={`band${band.phase.lateral ? ' lateral' : ''}`}
-          data-phase={band.phase.id}
-          onClick={() => onSelectPhase(band.phase.id)}
-        >
-          <rect className="band-bg" x={0} y={band.top} width={width} height={band.height} rx={14} />
-          <circle className="band-step-bg" cx={34} cy={band.top + 30} r={12} />
-          <text className="band-step" x={34} y={band.top + 31}>
-            {band.phase.lateral ? '横切' : band.index + 1}
-          </text>
-          <text className="band-title" x={58} y={band.top + 27}>
-            {band.phase.label}
-          </text>
-          <text className="band-question" x={58} y={band.top + 47}>
-            {band.phase.question}
-          </text>
-          <text className="band-count" x={58} y={band.top + 65}>
-            产出 {band.outputs} · 输入 {band.inputs}
-            {band.wiring > 0 ? ` · 内部接线 ${band.wiring}` : ''}
-          </text>
-          {band.inputItems.length > 0 && (
-            <text className="band-inputs" x={58} y={band.top + BAND_TOP + band.rows * ROW + 16}>
-              <tspan>输入：</tspan>
-              {band.inputItems.map((item, index) => (
-                <tspan key={item.id}>
-                  {item.label}
-                  {index < band.inputItems.length - 1 ? ' · ' : ''}
-                </tspan>
-              ))}
-            </text>
-          )}
-        </g>
-      ))}
-      {frame && (
-        <g className="module-frame">
-          <rect x={6} y={frame.top} width={width - 12} height={frame.bottom - frame.top} rx={20} />
-          <text x={width - 24} y={frame.labelY}>
-            模块内部范围 · 这些步骤属于某一个模块
-          </text>
-        </g>
-      )}
-    </g>
   );
 }
 

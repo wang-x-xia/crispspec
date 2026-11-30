@@ -38,7 +38,7 @@ export function ArtifactIndex({ query }: { query: string }) {
           <div>
             <h1>制品清单</h1>
             <p className="muted">
-              {filtered.length} / {artifacts.length} 种制品。点开任意一种，看它的字段、枚举、关系与完整定义。
+              {filtered.length} / {artifacts.length} 种制品。点开任意一种，看它的字段、枚举、关系与完整说明。
             </p>
           </div>
           <div className="filter-chips">

@@ -1,0 +1,139 @@
+# 交付域的节点类型
+#
+# 交付域讲的是"部署到哪、配置怎么管"——
+# 环境、流水线、配置项、配置集合、敏感信息。
+# 这一域是全局的，不受单个 Module 管辖。
+
+nodes:
+  - type: environment
+    name: Environment
+    domain: delivery
+    id: { prefix: ENV, pattern: "ENV-\\d+" }
+    doc: delivery/environment.md
+    purpose: 部署目标——类型（dev / staging / prod）、地域、URL、配置基线
+    fields:
+      - { name: id, type: string, constraint: "ENV-\\d+", desc: 唯一标识符 }
+      - { name: name, type: string, constraint: "≤ 80 字符", desc: "描述性——环境名称" }
+      - { name: description, type: string, constraint: "≤ 200 字符", desc: "描述性——一句话说明" }
+      - { name: type, type: enum, desc: 环境类型 }
+      - { name: region, type: string, constraint: "ISO 3166-2 地区代码", desc: "部署地域（如 `cn-north-1`）" }
+      - { name: url, type: string, constraint: "URL 格式", desc: 访问端点 }
+    enums:
+      type:
+        DEVELOPMENT: 开发环境——本地或共享开发环境
+        TESTING: 测试环境——集成测试、QA 验证
+        STAGING: 预生产环境——生产环境的镜像
+        PRODUCTION: 生产环境——对外服务
+
+  - type: pipeline
+    name: Pipeline
+    domain: delivery
+    id: { prefix: PIPE, pattern: "PIPE-\\d+" }
+    doc: delivery/pipeline.md
+    purpose: 交付流程——从提交到上线的阶段序列、质量关卡、触发条件
+    fields:
+      - { name: id, type: string, constraint: "PIPE-\\d+", desc: 唯一标识符 }
+      - { name: name, type: string, constraint: "≤ 80 字符", desc: "描述性——流水线名称" }
+      - { name: description, type: string, constraint: "≤ 200 字符", desc: "描述性——一句话说明" }
+      - { name: trigger, type: enum, desc: 触发方式 }
+      - { name: stages, type: "list<Stage>", constraint: "≥ 1 个", desc: 阶段序列 }
+    enums:
+      trigger:
+        ON_COMMIT: 每次提交触发
+        ON_PR: PR 更新时触发
+        ON_TAG: Git tag 推送时触发
+        MANUAL: 手动触发
+        SCHEDULED: 定时触发（cron）
+    structs:
+      Stage:
+        desc: 流水线的一个阶段
+        fields:
+          - { name: name, type: string, desc: 阶段名称 }
+          - { name: type, type: enum, constraint: "`BUILD` `TEST` `DEPLOY` `VERIFY`" }
+          - { name: allow_failure, type: boolean, constraint: "默认 `false`" }
+          - { name: parallel, type: boolean, constraint: "默认 `false`" }
+
+  - type: configuration
+    name: Configuration
+    domain: delivery
+    id: { prefix: CONF, pattern: "CONF-\\d+" }
+    doc: delivery/configuration.md
+    purpose: 配置项——键名、类型、默认值、验证规则
+    fields:
+      - { name: id, type: string, constraint: "CONF-\\d+", desc: 唯一标识符 }
+      - { name: name, type: string, constraint: "snake_case，≤ 80 字符", desc: "描述性——配置键名" }
+      - { name: description, type: string, constraint: "≤ 200 字符", desc: "描述性——一句话说明" }
+      - { name: type, type: enum, desc: 配置类型 }
+      - { name: default_value, type: any, desc: 默认值（可选） }
+      - { name: required, type: boolean, constraint: "默认 `false`", desc: 是否必填 }
+      - { name: sensitive, type: boolean, constraint: "默认 `false`", desc: "是否敏感（敏感配置应使用 Secret）" }
+      - { name: validation, type: Validation, desc: 验证规则（可选） }
+    enums:
+      type:
+        STRING: 字符串
+        INTEGER: 整数
+        FLOAT: 浮点数
+        BOOLEAN: 布尔值
+        JSON: JSON 对象
+        LIST: 列表
+        ENUM: 枚举值
+        DURATION: 时长（如 `30s`、`5m`、`1h`）
+        SIZE: 大小（如 `100MB`、`1GB`）
+    structs:
+      Validation:
+        desc: 配置项的验证规则
+        fields:
+          - { name: pattern, type: string, constraint: "正则表达式（仅 `type: STRING`）" }
+          - { name: min, type: number, desc: 最小值（数值类型） }
+          - { name: max, type: number, desc: 最大值（数值类型） }
+          - { name: allowed_values, type: "list<any>", desc: "允许的值列表（仅 `type: ENUM`）" }
+
+  - type: config-set
+    name: Config Set
+    domain: delivery
+    id: { prefix: CSET, pattern: "CSET-\\d+" }
+    doc: delivery/config-set.md
+    purpose: 配置集合——按环境/模块分组的配置项及覆盖值
+    fields:
+      - { name: id, type: string, constraint: "CSET-\\d+", desc: 唯一标识符 }
+      - { name: name, type: string, constraint: "≤ 80 字符", desc: "描述性——配置集合名称" }
+      - { name: description, type: string, constraint: "≤ 200 字符", desc: "描述性——一句话说明" }
+      - { name: scope, type: enum, desc: 作用范围 }
+    enums:
+      scope:
+        ENVIRONMENT: 环境级配置
+        MODULE: 模块级配置
+
+  - type: secret
+    name: Secret
+    domain: delivery
+    id: { prefix: SEC, pattern: "SEC-\\d+" }
+    doc: delivery/secret.md
+    purpose: 敏感信息——密码、密钥、证书、API Token
+    fields:
+      - { name: id, type: string, constraint: "SEC-\\d+", desc: 唯一标识符 }
+      - { name: name, type: string, constraint: "snake_case，≤ 80 字符", desc: "描述性——敏感信息名称" }
+      - { name: description, type: string, constraint: "≤ 200 字符", desc: "描述性——一句话说明" }
+      - { name: type, type: enum, desc: 敏感信息类型 }
+      - { name: algorithm, type: enum, desc: 加密算法 }
+      - { name: rotation_policy, type: RotationPolicy, desc: 轮换策略（可选） }
+    enums:
+      type:
+        PASSWORD: 密码
+        API_KEY: API 密钥
+        CERTIFICATE: 证书（公钥+私钥）
+        TOKEN: 访问令牌
+        DATABASE_URL: 数据库连接字符串
+        ENCRYPTION_KEY: 加密密钥
+      algorithm:
+        AES256: AES-256 加密
+        RSA2048: RSA-2048 非对称加密
+        SHA256: SHA-256 哈希
+        PLAINTEXT_BASE64: Base64 编码（仅用于非生产环境）
+    structs:
+      RotationPolicy:
+        desc: 轮换策略
+        fields:
+          - { name: enabled, type: boolean, desc: 是否启用轮换 }
+          - { name: interval, type: string, desc: "轮换间隔（如 `90d`、`6m`、`1y`）" }
+          - { name: auto_rotate, type: boolean, desc: 是否自动轮换 }

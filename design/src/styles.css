@@ -1569,3 +1569,291 @@ table.grid td.constraint {
     display: none;
   }
 }
+
+/* ── The mainline ───────────────────────────────────────────────────── */
+
+/* The mainline is a flow of phases, not a canvas — it scrolls. */
+.flow-pane {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-y: auto;
+  padding: 20px 24px 64px;
+  background:
+    radial-gradient(circle at 30% 10%, rgba(79, 157, 255, 0.07), transparent 55%),
+    radial-gradient(circle at 80% 80%, rgba(139, 92, 246, 0.06), transparent 50%),
+    var(--bg);
+}
+
+.mainline {
+  max-width: 1180px;
+  margin: 0 auto;
+}
+
+.mainline-track {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  position: relative;
+  padding-left: 46px;
+}
+
+/* The spine: one line through the whole mainline. */
+.mainline-track::before {
+  content: "";
+  position: absolute;
+  left: 16px;
+  top: 10px;
+  bottom: 10px;
+  width: 2px;
+  background: linear-gradient(to bottom, var(--accent), color-mix(in srgb, var(--accent) 20%, transparent));
+  opacity: 0.5;
+}
+
+.phase-block {
+  position: relative;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.phase-block:hover {
+  border-color: var(--accent);
+}
+
+.phase-block.selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent-soft), var(--shadow);
+}
+
+.phase-block.lateral {
+  background: color-mix(in srgb, var(--bg-panel) 92%, var(--accent) 8%);
+  border-style: dashed;
+}
+
+.phase-block .step {
+  position: absolute;
+  left: -46px;
+  top: 16px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font: 700 13px var(--mono);
+  color: var(--bg);
+  background: var(--accent);
+  border: 3px solid var(--bg);
+}
+
+.phase-block.lateral .step {
+  background: var(--bg-elev);
+  color: var(--muted);
+  border-color: var(--accent);
+  font-size: 11px;
+}
+
+.phase-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.phase-titles {
+  flex: 1 1 auto;
+  min-width: 200px;
+}
+
+.phase-head h2 {
+  margin: 0;
+  font-size: 17px;
+  letter-spacing: 0.01em;
+}
+
+.phase-question {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.phase-tags {
+  display: flex;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.phase-note {
+  margin: 10px 0 0;
+  padding: 8px 11px;
+  font-size: 12.5px;
+  color: var(--muted);
+  background: var(--bg-elev);
+  border-left: 2px solid var(--border);
+  border-radius: 0 7px 7px 0;
+}
+
+.phase-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 14px;
+  margin-top: 12px;
+}
+
+.phase-col h3 {
+  margin: 0 0 6px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.phase-col h3 .small {
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 400;
+}
+
+.chip-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.chip-list .chip {
+  color: var(--text);
+  border-color: var(--border);
+}
+
+.chip-list .chip:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.edge-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.edge-row {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  width: 100%;
+  text-align: left;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border-soft);
+  cursor: pointer;
+  color: inherit;
+}
+
+.edge-row:hover {
+  background: var(--bg-hover);
+  border-color: var(--accent);
+}
+
+.edge-row .rel {
+  font: 700 10.5px var(--mono);
+  letter-spacing: 0.04em;
+  color: var(--accent);
+  flex: 0 0 auto;
+}
+
+.edge-row .tgt {
+  font-size: 12px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lateral-group {
+  margin-top: 26px;
+}
+
+.lateral-title {
+  margin: 0 0 12px;
+  font-size: 14px;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.flow-hint {
+  margin-top: 14px;
+  text-align: center;
+}
+
+/* The phase summary on the overview page. */
+.phase-summary {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.phase-summary li {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 4px 8px;
+  border-radius: 7px;
+}
+
+.phase-summary li:hover {
+  background: var(--bg-elev);
+}
+
+.phase-summary .step {
+  flex: 0 0 auto;
+  width: 22px;
+  text-align: center;
+  font: 700 11px var(--mono);
+  color: var(--accent);
+}
+
+.phase-summary li.lateral .step {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.phase-summary li.lateral a {
+  color: var(--muted);
+}
+
+/* The relation meaning, under a relation row. */
+.rel-meaning {
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.rel-link .cardinality {
+  font: 10.5px var(--mono);
+  color: var(--muted);
+  flex: 0 0 auto;
+}
+
+/* A link to a file in the repository — not a page, but not broken either. */
+.link-file {
+  color: var(--muted);
+  border-bottom: 1px dashed var(--border);
+  cursor: help;
+}

@@ -1,4 +1,4 @@
-import { content } from '../data';
+import { stats } from '../data';
 import { ROUTES, type Route } from '../router';
 import { useTheme } from '../theme';
 
@@ -11,7 +11,6 @@ interface TopBarProps {
 /** The header of the application. */
 export function TopBar({ route, query, onQuery }: TopBarProps) {
   const { theme, toggle } = useTheme();
-  const stats = content.stats;
 
   const active = (name: string) => {
     if (name === 'artifacts') return route.name === 'artifacts' || route.name === 'artifact';

@@ -1,7 +1,7 @@
 # AGENTS.md — 给 AI 协作者的工作说明
 
 > 本项目处于**设计期**：仓库里没有实现代码，只有制品体系与展示它的前端。
-> 改动前先读 [`README.md`](README.md) 与 [`design/content/concepts.md`](design/content/concepts.md)（制品体系总览）。
+> 改动前先读 [`README.md`](README.md) 与 [`design/content/concepts.md`](design/content/concepts.md)。
 
 ---
 
@@ -11,12 +11,13 @@
 crispspec/
 ├── README.md          项目入口
 ├── AGENTS.md          本文
-└── design/            唯一的工程
-    ├── content/       设计文档——唯一事实来源
-    ├── data/artifacts.yaml   制品登记表
-    ├── scripts/       编译脚本（登记表 + 文档 → 前端数据）
+└── design/            图数据库的 schema + 它的交互式前端
+    ├── schema/        节点与边的定义（YAML）
+    ├── content/       说明文档——每个节点一份
+    ├── scripts/       编译脚本（schema + 文档 → 前端数据）
     ├── tests/         体系一致性测试
     └── src/           前端应用（React + TypeScript + Vite）
+        └── mainline/  开发主线——用代码表达
 ```
 
 ---
@@ -32,7 +33,7 @@ npm install
 
 ## 代码检查
 
-CI（`.github/workflows/design.yml`）执行以下四步，本地可用同样的命令验证：
+CI（`.github/workflows/design.yml`）执行以下三步，本地可用同样的命令验证：
 
 ```bash
 cd design
@@ -41,81 +42,95 @@ npm test          # 体系一致性测试
 npm run lint      # ESLint
 ```
 
-> **改完设计文档，一定要跑 `npm run build`。**
-> 它会重新编译 `content/` + `data/`，并检查体系是否自洽——
+> **改完 schema 或设计文档，一定要跑 `npm run build`。**
+> 它会重新编译 `schema/` + `content/`，并检查体系是否自洽——
 > 改了关系却忘了改主线、链接指向不存在的文件，都会在这里报错。
 
 ---
 
-## 制品体系
+## 四条约定
 
-### 唯一事实来源
+### 1. design 是一套图数据库的 schema
 
-每种制品的**定义文档**（`design/content/<domain>/<artifact>.md`）是唯一事实来源。
-前端展示的一切——图、清单、详情面板、字段表——都是从这些文档编译出来的：
+节点是制品的类型，边是它们之间的关系。
+整个设计只有三样东西：
 
-| 文档小节 | 编译成什么 |
-|----------|------------|
-| `## 目标` | 制品的用途摘要 |
-| `## 字段定义` | 字段表 + 枚举表 |
-| `## 子结构定义` | 子结构表 |
-| `## 关联` | 关系边（边类型、出入方向、目标制品） |
-| `## 映射关系` | Business Concept 的 `as` 映射 |
+| | 是什么 | 放在哪 |
+|---|---|---|
+| **节点** | 一种制品的结构——字段、枚举、子结构、ID 规则 | `design/schema/nodes/` |
+| **边** | 一种关系的定义——连的是谁、单向还是双向、边自己带什么 | `design/schema/edges.yaml` |
+| **来龙去脉** | 每种制品为什么存在、怎么用、经历过什么 | `design/content/` 每个节点一份文档 |
 
-**不要**在别处再维护一份字段清单或关系清单——它们会漂移。
+### 2. 结构化的 metadata 放在 YAML 里
 
-### 关系外置，字段不重复声明
+节点需要哪些字段、边需要哪些字段、边是单向还是双向——
+这些**结构化**的东西都在 `design/schema/` 下，按域分成若干个文件：
 
-指向其它制品的字段（`xxx_id`、`xxx_ids`）**不写进字段表**：
-关系只写在 `## 关联` 表里，字段表只描述这件制品自己的数据。
-两者说同一件事，就是两处会漂移的副本。
+```
+schema/
+  system.yaml        meta + 跨节点复用的值类型
+  domains.yaml       域
+  nodes/*.yaml       节点类型——一个域一份
+  edges.yaml         边类型
+```
 
-### 登记表
+**YAML 要精简、要能一眼读懂**：字段用行内写法，枚举用 `值: 含义` 的映射，
+子结构用命名的字段列表。写完自己读一遍——读不顺就是写错了。
 
-`design/data/artifacts.yaml` 声明每种制品的：类型键、ID 前缀、ID 模式、所属域、
-定义文档路径、**用途**（`purpose`，一句话说明它解决什么问题）、备注，
-以及开发主线（`mainline:` 段）。
+### 3. 说明文档只讲描述性的内容
 
-### 体系不变量
+每个节点一份 Markdown，讲它的来龙去脉：为什么存在、怎么用、经历过什么。
 
-以下六条由构建脚本与测试保证，违反即构建失败：
+**不要把 metadata 罗列进去**——文档里不出现字段表、枚举表、关系表。
+构建会检查：文档里还有 `## 字段定义` / `## 子结构定义` / `## 关联` 就直接失败。
 
-1. 每种制品**恰好归属于**一个主线阶段——归给第一个产出它的阶段（`outputs`）；
-   一件制品可以被多个阶段交付（业务概念：解析Draft 建字典，需求分解又会带出新概念），
-   但它在主线上只出现一次
-2. 每个 `inputs` 都**真的**被某个阶段产出，且不晚于消费它的阶段
-3. 每条 `handoff` 都必须是制品定义里**真实存在**的关系边，
-   且两端都落在该阶段的输入或产出里
-4. 横切阶段（`lateral: true`）不产出新制品——它的 `outputs` ⊆ `inputs`
-5. 每份定义文档都存在，且能解析出字段表
-6. 文档内部的相对链接都指向存在的文件
+**暂时也不写字段的写法与样例。** 字段怎么写、样例长什么样，
+这些还在演进，先不进文档——文档只留散文。
+将来要写样例的时候，标成 ` ```yaml instance `，
+构建会核对样例里的字段名都在 schema 里，漂移了直接失败。
+
+### 4. 主线用前端组件表达
+
+开发主线（工作顺序）**不是配置文件**，是代码：
+
+- `design/src/mainline/plan.ts` —— 阶段、输入、产出、交接边
+- `design/src/mainline/Mainline.tsx` —— 把它画出来
+
+未来的自由度会比较高，配置文件的表达力不够用。
+**但组件要保留可读性**——这是推荐，不是硬性要求。
 
 ---
 
 ## 改动的规矩
 
-### 加一种制品
+### 加一种节点
 
-1. 写定义文档：`design/content/<domain>/<artifact>.md`，
-   至少包含 `## 目标`、`## 字段定义`、`## 关联` 三节；
-   `## 关联` 的表是三列：`| 方向 | 边类型 | 目标制品 |`，
-   方向用 `出 →` / `← 入` / `出 ↔`，目标制品用 markdown 链接。
-2. 在 `design/data/artifacts.yaml` 登记它（含 `purpose`）。
-3. 归入主线阶段：写进那个阶段的 `outputs`（它由这一步交付），
-   需要在这一步消费的还要写进 `inputs`；
-   既在 `inputs` 又在 `outputs` 里 = 可以提前准备（早已备好、到此就位）。
+1. 在 `design/schema/nodes/<domain>.yaml` 里登记它：
+   类型键、名字、域、ID 前缀与模式、说明文档路径、用途、字段、枚举、子结构。
+2. 在 `design/schema/edges.yaml` 里声明它与别人的关系（如果它有）。
+3. 在 `design/content/<domain>/<artifact>.md` 写说明文档——
+   至少有 `## 目标`，讲清楚它为什么存在、怎么用（暂时不写样例）。
+4. 在 `design/src/mainline/plan.ts` 里把它放进某个阶段的 `outputs`，
+   需要在这一步消费的还要写进 `inputs`（既是输入又是产出 = 可以提前准备）；
    最后写清交接边。
-4. `npm run build`。
+5. `npm run build`。
 
 ### 改关系
 
-改 `## 关联` 表就行——但要记得检查主线：如果这条边是交接边，
-`mainline:` 里的 `handoff` 也要跟着改，否则构建会报"不是真实存在的关系边"。
+改 `design/schema/edges.yaml` 就行——
+但要记得检查主线：如果这条边是交接边或内部接线，
+`src/mainline/plan.ts` 里的 `handoff` / `wiring` 也要跟着改，否则构建会报"不是真实存在的关系边"。
+
+### 改主线
+
+改 `design/src/mainline/plan.ts`——它就是一段普通的 TypeScript。
+改完跑 `npm test`：主线与 schema 对不上，测试会告诉你。
 
 ### 改前端
 
 - 视图组件在 `design/src/components/`
-- 布局算法（力导向、主线排布）在 `design/src/graph/layout.ts`
+- 主线组件在 `design/src/mainline/`
+- 布局算法（力导向、域聚类）在 `design/src/graph/layout.ts`
 - 路由在 `design/src/router.ts`
 - 数据是 `design/src/generated/content.json` 的类型化外壳（`design/src/data.ts`），
   **由构建脚本生成，不要手改**
@@ -124,8 +139,8 @@ npm run lint      # ESLint
 
 ## 约定
 
-- **页面是生成物，不是手写文件。** 改了制品定义后必须重新构建，
-  `design/tests/` 里有测试锁定内容与源文档不漂移。
+- **页面是生成物，不是手写文件。** 改了 schema 或说明文档后必须重新构建，
+  `design/tests/` 里有测试锁定内容与源文件不漂移。
 - **页面自包含**：不引用 CDN、不联网，构建产物可以直接双击打开。
 - **中文优先**：界面文案、文档、注释都用中文；代码标识符用英文。
 - **不引入实现期代码**：设计期不写 Python/后端代码，也不加实现期的流水线。

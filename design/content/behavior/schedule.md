@@ -6,43 +6,8 @@
 
 ---
 
-## 字段定义
+## 什么时候用定时任务
 
-| 字段 | 类型 | 约束 | 说明 |
-|------|------|------|------|
-| `id` | string | `SCH-\d+` | 唯一标识符 |
-| `name` | string | PascalCase，≤ 80 字符 | **描述性** — 任务名称 |
-| `description` | string | ≤ 200 字符 | **描述性** — 一句话说明 |
-| `cron` | string | UNIX cron 表达式（如 `0 2 * * *`） | 定时规则（与 `interval` 互斥） |
-| `interval` | duration | 如 `30m`、`6h` | 固定间隔（与 `cron` 互斥） |
-| `timezone` | string | IANA 时区（如 `Asia/Shanghai`） | 执行时区（仅 `cron` 时需要） |
-
----
-
-## 格式
-
-```yaml
-id: "SCH-1"
-name: "DailySettlement"
-description: "每日凌晨 2 点执行商户结算"
-
-cron: "0 2 * * *"
-timezone: "Asia/Shanghai"
-```
-
-```yaml
-id: "SCH-2"
-name: "HealthCheck"
-description: "每 30 秒检查支付网关可用性"
-
-interval: "30s"
-```
-
----
-
-## 关联
-
-| 方向 | 边类型 | 目标制品 |
-|------|--------|---------|
-| ← 入 | `CONTAINS` | [Module](../module/module.md) |
-| 出 → | `TARGETS` | [Entity](../contract/entity.md) |
+不依赖外部事件、按时间规则发生的操作——结算、健康检查、数据清理——用 Schedule。
+它的规则只有两种：cron 表达式或固定间隔，二者互斥。
+真正由事件驱动的，就不要用定时任务去轮询。

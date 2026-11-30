@@ -1,0 +1,126 @@
+# 故障域的节点类型
+#
+# 故障域讲的是"出了什么事、怎么恢复"——
+# 故障定义、运维手册、应急响应预案。
+
+nodes:
+  - type: incident
+    name: Incident
+    domain: incident
+    id: { prefix: INC, pattern: "INC-\\d+" }
+    doc: incident/incident.md
+    purpose: 故障定义——故障类型、影响范围、处理流程
+    fields:
+      - { name: id, type: string, constraint: "INC-\\d+", desc: 唯一标识符 }
+      - { name: name, type: string, constraint: "≤ 80 字符", desc: "描述性——故障名称" }
+      - { name: description, type: string, constraint: "≤ 200 字符", desc: "描述性——一句话说明" }
+      - { name: type, type: enum, desc: 故障类型 }
+      - { name: severity, type: enum, desc: 严重程度 }
+      - { name: symptoms, type: "list<string>", constraint: "≥ 1 条", desc: 故障症状（可观测的表现） }
+      - { name: detection_method, type: enum, desc: 检测方式 }
+    enums:
+      type:
+        SERVICE_DOWN: 服务不可用
+        PERFORMANCE_DEGRADATION: 性能下降
+        DATA_INCONSISTENCY: 数据不一致
+        RESOURCE_EXHAUSTION: 资源耗尽
+        DEPENDENCY_FAILURE: 依赖服务故障
+        DATA_LOSS: 数据丢失
+        SECURITY_BREACH: 安全漏洞
+      severity:
+        CRITICAL: 严重——核心业务不可用
+        HIGH: 高——重要功能受损
+        MEDIUM: 中——部分功能受限
+        LOW: 低——轻微影响
+      detection_method:
+        ALERT: 告警触发
+        USER_REPORT: 用户报告
+        MONITORING: 监控发现
+        AUDIT: 审计发现
+
+  - type: runbook
+    name: Runbook
+    domain: incident
+    id: { prefix: RB, pattern: "RB-\\d+" }
+    doc: incident/runbook.md
+    purpose: 运维手册——标准化操作步骤
+    fields:
+      - { name: id, type: string, constraint: "RB-\\d+", desc: 唯一标识符 }
+      - { name: name, type: string, constraint: "≤ 80 字符", desc: "描述性——手册名称" }
+      - { name: description, type: string, constraint: "≤ 200 字符", desc: "描述性——一句话说明" }
+      - { name: type, type: enum, desc: 手册类型 }
+      - { name: prerequisites, type: "list<string>", desc: 前置条件 }
+      - { name: steps, type: "list<Step>", constraint: "≥ 1 条", desc: 操作步骤 }
+      - { name: rollback_steps, type: "list<Step>", desc: 回滚步骤（可选） }
+      - { name: verification_steps, type: "list<Step>", desc: 验证步骤（可选） }
+      - { name: estimated_duration, type: string, constraint: "时长（如 `10m`、`1h`）", desc: 预计执行时间 }
+      - { name: risk_level, type: enum, desc: 风险等级 }
+    enums:
+      type:
+        TROUBLESHOOTING: 故障排查
+        MAINTENANCE: 日常维护
+        DEPLOYMENT: 部署操作
+        RECOVERY: 恢复操作
+        DIAGNOSTIC: 诊断操作
+      risk_level:
+        HIGH: 高风险——可能影响生产
+        MEDIUM: 中风险——需要谨慎操作
+        LOW: 低风险——常规操作
+    structs:
+      Step:
+        desc: 手册里的一个操作步骤
+        fields:
+          - { name: order, type: integer, desc: 步骤序号（从 1 开始） }
+          - { name: action, type: string, desc: 操作描述 }
+          - { name: command, type: string, desc: 执行命令（可选） }
+          - { name: expected_result, type: string, desc: 预期结果（可选） }
+          - { name: verification_method, type: string, desc: 验证方法（可选） }
+
+  - type: playbook
+    name: Playbook
+    domain: incident
+    id: { prefix: PB, pattern: "PB-\\d+" }
+    doc: incident/playbook.md
+    purpose: 应急响应预案——故障场景、处置步骤
+    fields:
+      - { name: id, type: string, constraint: "PB-\\d+", desc: 唯一标识符 }
+      - { name: name, type: string, constraint: "≤ 80 字符", desc: "描述性——预案名称" }
+      - { name: description, type: string, constraint: "≤ 200 字符", desc: "描述性——一句话说明" }
+      - { name: trigger_conditions, type: "list<Condition>", constraint: "≥ 1 条", desc: 触发条件 }
+      - { name: response_flow, type: ResponseFlow, desc: 响应流程（决策树） }
+      - { name: escalation_policy, type: EscalationPolicy, desc: 升级策略 }
+      - { name: communication_plan, type: "list<string>", desc: 沟通计划（通知对象、内容、渠道） }
+    structs:
+      Condition:
+        desc: 预案的触发条件
+        fields:
+          - { name: metric, type: string, desc: 监控指标 }
+          - { name: operator, type: enum, constraint: "`>` `<` `==` `>=` `<=`" }
+          - { name: threshold, type: number, desc: 阈值 }
+          - { name: duration, type: string, desc: "持续时间（如 `5m`、`10m`）" }
+
+      ResponseFlow:
+        desc: 响应流程
+        fields:
+          - { name: steps, type: "list<ResponseStep>", constraint: "≥ 1 条", desc: 响应步骤（支持决策树） }
+
+      ResponseStep:
+        desc: 响应流程里的一个步骤
+        fields:
+          - { name: order, type: integer, desc: 步骤序号 }
+          - { name: condition, type: Condition, desc: 触发条件（可选，用于决策分支） }
+          - { name: action, type: string, desc: 处置动作 }
+          - { name: next_step_on_success, type: integer, desc: 成功后跳转的步骤序号 }
+          - { name: next_step_on_failure, type: integer, desc: 失败后跳转的步骤序号 }
+
+      EscalationPolicy:
+        desc: 升级策略
+        fields:
+          - { name: levels, type: "list<EscalationLevel>", constraint: "≥ 1 条", desc: 升级级别 }
+
+      EscalationLevel:
+        desc: 一级升级
+        fields:
+          - { name: level, type: integer, desc: 升级级别（1 最高） }
+          - { name: trigger_after, type: string, desc: "触发时间（如 `15m`、`1h`）" }
+          - { name: auto_escalate, type: boolean, desc: 是否自动升级 }

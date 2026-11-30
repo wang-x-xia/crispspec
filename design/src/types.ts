@@ -1,8 +1,12 @@
 /**
  * The shape of the compiled content.
  *
- * `scripts/build-content.mjs` writes this JSON from `data/artifacts.yaml`
- * and the documents below `content/`.  Nothing here is written by hand.
+ * `scripts/build-content.mjs` writes this JSON from `schema/` (the graph
+ * database schema) and the documents below `content/`.  Nothing here is
+ * written by hand.
+ *
+ * The development mainline is *not* in here — it is code, in
+ * `src/mainline/plan.ts`, and the frontend derives the rest from it.
  */
 
 export interface Domain {
@@ -35,9 +39,10 @@ export interface StructTable {
   rows: string[][];
 }
 
-export interface Mapping {
-  artifactType: string;
-  artifactId: string;
+export interface SharedType {
+  name: string;
+  desc: string;
+  fields: Field[];
 }
 
 export interface OutgoingRelation {
@@ -66,15 +71,13 @@ export interface Artifact {
   definition: string;
   definitionFile: string;
   purpose: string;
-  notes: string;
   goal: string;
   fields: Field[];
   enums: EnumTable[];
   structs: StructTable[];
-  mappings: Mapping[];
-  mappingTargets: string[];
   outgoing: OutgoingRelation[];
   incoming: IncomingRelation[];
+  /** 主线归属——由 src/mainline/plan.ts 算出。 */
   phase: string | null;
   lateral: boolean;
 }
@@ -106,8 +109,6 @@ export interface Phase {
   inputs: string[];
   /** 这一步交付的东西。 */
   outputs: string[];
-  /** 既是输入又是产出——早已备好、到此就位。 */
-  both: string[];
   lateral: boolean;
   /** 交接：这一步与其它阶段之间的边。 */
   handoff: Handoff[];
@@ -118,6 +119,14 @@ export interface Phase {
 export interface RelationType {
   name: string;
   count: number;
+  /** 这条边在说什么。 */
+  meaning: string;
+  /** 基数，写成 "1 : N" 这样的可读形式。 */
+  cardinality: string;
+  /** 边的整体方向：one-way / two-way。 */
+  direction: string;
+  /** 边自己带的字段。 */
+  fields: Field[];
 }
 
 export interface DocHeading {
@@ -146,20 +155,28 @@ export interface ContentStats {
   edges: number;
   relations: number;
   domains: number;
-  phases: number;
-  lateralPhases: number;
-  handoffs: number;
   docs: number;
   fields: number;
+  types: number;
 }
 
 export interface ContentData {
   meta: Record<string, unknown> & { updated?: string; phase?: string };
+  types: SharedType[];
   domains: Domain[];
-  phases: Phase[];
   artifacts: Artifact[];
   edges: Edge[];
   relationTypes: RelationType[];
   docs: Doc[];
   stats: ContentStats;
+}
+
+/** The statistics the UI shows — the compiled ones plus the mainline. */
+export interface Stats extends ContentStats {
+  /** 主线阶段数。 */
+  phases: number;
+  /** 横切阶段数。 */
+  lateralPhases: number;
+  /** 主线交接数。 */
+  handoffs: number;
 }

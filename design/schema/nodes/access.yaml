@@ -1,0 +1,45 @@
+# 访问控制域的节点类型
+#
+# 访问控制域回答"谁能访问什么"——
+# 角色是执行主体，权限是动作 × 资源 × 效果。
+# 模型设计（RBAC 层级、显式否定优先）见 content/access/concepts.md。
+
+nodes:
+  - type: role
+    name: Role
+    domain: access
+    id: { prefix: ROLE, pattern: "ROLE-\\d+" }
+    doc: access/role.md
+    purpose: 参与者角色——身份条件、权限集合、继承关系
+    fields:
+      - { name: id, type: string, constraint: "ROLE-\\d+", desc: 唯一标识符 }
+      - { name: name, type: string, constraint: "≤ 80 字符", desc: "描述性——角色名称" }
+      - { name: description, type: string, constraint: "≤ 200 字符", desc: "描述性——一句话说明" }
+      - { name: type, type: enum, desc: 角色类别 }
+      - { name: qualifiers, type: "list<Condition>", constraint: "≥ 0 条", desc: 识别条件——全部满足时属于该角色 }
+    enums:
+      type:
+        HUMAN: 人类用户（终端消费者、管理员等）
+        SYSTEM: 系统内部角色（定时任务、后台服务）
+        EXTERNAL_SERVICE: 外部服务（第三方支付、物流 API）
+
+  - type: permission
+    name: Permission
+    domain: access
+    id: { prefix: PERM, pattern: "PERM-\\d+" }
+    doc: access/permission.md
+    purpose: 授权条目——动作 × 资源 × 效果
+    fields:
+      - { name: id, type: string, constraint: "PERM-\\d+", desc: 唯一标识符 }
+      - { name: name, type: string, constraint: "≤ 80 字符", desc: "描述性——权限名称" }
+      - { name: description, type: string, constraint: "≤ 200 字符", desc: "描述性——一句话说明" }
+      - { name: action, type: enum, desc: 授权动作 }
+      - { name: resource_type, type: enum, constraint: "`INTERFACE` `ENTITY`", desc: 资源类型 }
+      - { name: effect, type: enum, constraint: "`ALLOW` `DENY`", desc: 效果（DENY 优先于 ALLOW） }
+      - { name: conditions, type: "list<Condition>", constraint: "≥ 0 条", desc: 附加条件（可选，满足时该条目才生效） }
+    enums:
+      action:
+        INVOKE: "调用接口（`resource_type: INTERFACE`）"
+        READ: "读取数据（`resource_type: ENTITY`）"
+        WRITE: "写入数据（`resource_type: ENTITY`）"
+        DELETE: "删除数据（`resource_type: ENTITY`）"

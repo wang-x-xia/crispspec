@@ -7,12 +7,12 @@
  * through React's render cycle.
  */
 
-import type { Artifact, Edge, Phase } from '../types';
+import type { Artifact, Edge } from '../types';
 
 export interface SimNode {
-  /** 制品类型键。 */
+  /** 节点类型键。 */
   id: string;
-  /** 视图里的唯一键：同一件制品被多个阶段交付时，每个阶段各有一个副本。 */
+  /** 视图里的唯一键。 */
   key: string;
   label: string;
   prefix: string;
@@ -35,30 +35,9 @@ export interface SimEdge {
   relation: string;
   bidirectional: boolean;
   mainline: boolean;
-  /** 两端属于同一个阶段——主线视图里画出来的就是这种内部接线。 */
-  internal: boolean;
   origin: string;
   slot: number;
   siblings: number;
-}
-
-export interface Band {
-  phase: Phase;
-  index: number;
-  top: number;
-  height: number;
-  count: number;
-  /** 产出的数量。 */
-  outputs: number;
-  /** 输入的数量。 */
-  inputs: number;
-  /** 内部接线的数量。 */
-  wiring: number;
-  /** 这一步是否发生在某个模块内部。 */
-  inModule: boolean;
-  /** 输入制品——用于阶段带底部的输入说明。 */
-  inputItems: { id: string; label: string }[];
-  rows: number;
 }
 
 export interface GraphModel {
@@ -68,7 +47,6 @@ export interface GraphModel {
   byId: Map<string, SimNode>;
   /** 唯一键 → 节点。 */
   byKey: Map<string, SimNode>;
-  bands: Band[];
   size: { width: number; height: number };
 }
 
@@ -79,130 +57,48 @@ const REST = 210;
 const DAMP = 0.85;
 const MAXV = 24;
 
-/** Mainline layout constants. */
-const RAIL = 208;
-const CARD = 148;
-export const ROW = 104;
-export const BAND_TOP = 72;
-const BAND_PAD = 30;
-const BAND_GAP = 22;
-/** The height of the "inputs" line at the bottom of a band. */
-const INPUT_LINE = 24;
-
 /** Build the simulation model of the artifact graph. */
-export function buildGraph(
-  artifacts: Artifact[],
-  edges: Edge[],
-  phases: Phase[],
-  mode: 'schema' | 'mainline',
-): GraphModel {
-  // 归属由构建脚本定好了（第一个产出它的阶段）——前端不要再自己猜，
-  // 否则同一件制品被多个阶段交付时会被算到最后一个阶段头上。
-  const phaseById = new Map(phases.map((phase) => [phase.id, phase]));
-
-  // 哪些阶段交付了哪件制品——业务概念就被两个阶段交付过。
-  const producers = new Map<string, string[]>();
-  for (const phase of phases) {
-    for (const id of phase.outputs) {
-      const list = producers.get(id) ?? [];
-      list.push(phase.id);
-      producers.set(id, list);
-    }
-  }
-
-  const makeNode = (artifact: Artifact, phaseId: string | null, key: string): SimNode => {
-    const phase = phaseId ? (phaseById.get(phaseId) ?? null) : null;
-    return {
-      id: artifact.id,
-      key,
-      label: artifact.name,
-      prefix: artifact.prefix,
-      domain: artifact.domain,
-      radius: 15 + Math.min(9, artifact.fields.length * 1.1),
-      x: 0,
-      y: 0,
-      vx: 0,
-      vy: 0,
-      fx: null,
-      fy: null,
-      phase: phase ? phase.id : null,
-      lateral: phase ? phase.lateral : false,
-      artifact,
-    };
-  };
-
-  const nodes: SimNode[] = [];
-  for (const artifact of artifacts) {
-    if (mode !== 'mainline') {
-      nodes.push(makeNode(artifact, artifact.phase, artifact.id));
-      continue;
-    }
-    // 主线视图：谁交付了它，它就出现在谁的那条带里。
-    const list = producers.get(artifact.id) ?? [];
-    if (list.length === 0) {
-      nodes.push(makeNode(artifact, artifact.phase, artifact.id));
-      continue;
-    }
-    for (const phaseId of list) {
-      const key = list.length > 1 ? `${artifact.id}@${phaseId}` : artifact.id;
-      nodes.push(makeNode(artifact, phaseId, key));
-    }
-  }
+export function buildGraph(artifacts: Artifact[], edges: Edge[]): GraphModel {
+  const nodes: SimNode[] = artifacts.map((artifact) => ({
+    id: artifact.id,
+    key: artifact.id,
+    label: artifact.name,
+    prefix: artifact.prefix,
+    domain: artifact.domain,
+    radius: 15 + Math.min(9, artifact.fields.length * 1.1),
+    x: 0,
+    y: 0,
+    vx: 0,
+    vy: 0,
+    fx: null,
+    fy: null,
+    phase: artifact.phase,
+    lateral: artifact.lateral,
+    artifact,
+  }));
 
   const byId = new Map<string, SimNode>();
   const byKey = new Map<string, SimNode>();
-  const byPhaseArtifact = new Map<string, SimNode>();
   for (const node of nodes) {
     byKey.set(node.key, node);
     if (!byId.has(node.id)) byId.set(node.id, node);
-    if (node.phase) byPhaseArtifact.set(`${node.phase}|${node.id}`, node);
   }
-  const simEdges: SimEdge[] = [];
 
-  // The mainline view shows the *structure* of the mainline — the phases
-  // and the artifacts in them.  Relation edges are the subject of the
-  // schema view, so the mainline model only carries the edges that stay
-  // inside one phase: 阶段内部的接线。
-  if (mode !== 'mainline') {
-    for (const edge of edges) {
-      const source = byId.get(edge.source);
-      const target = byId.get(edge.target);
-      if (!source || !target) continue;
-      simEdges.push({
-        source,
-        target,
-        relation: edge.relation,
-        bidirectional: edge.bidirectional,
-        mainline: edge.mainline,
-        internal: false,
-        origin: edge.origin,
-        slot: 0,
-        siblings: 1,
-      });
-    }
-  } else {
-    for (const edge of edges) {
-      // 两端落在同一个阶段里的边，只在那个阶段内部画一次。
-      const shared = (producers.get(edge.source) ?? []).filter((phaseId) =>
-        (producers.get(edge.target) ?? []).includes(phaseId),
-      );
-      for (const phaseId of shared) {
-        const source = byPhaseArtifact.get(`${phaseId}|${edge.source}`);
-        const target = byPhaseArtifact.get(`${phaseId}|${edge.target}`);
-        if (!source || !target) continue;
-        simEdges.push({
-          source,
-          target,
-          relation: edge.relation,
-          bidirectional: edge.bidirectional,
-          mainline: edge.mainline,
-          internal: true,
-          origin: edge.origin,
-          slot: 0,
-          siblings: 1,
-        });
-      }
-    }
+  const simEdges: SimEdge[] = [];
+  for (const edge of edges) {
+    const source = byId.get(edge.source);
+    const target = byId.get(edge.target);
+    if (!source || !target) continue;
+    simEdges.push({
+      source,
+      target,
+      relation: edge.relation,
+      bidirectional: edge.bidirectional,
+      mainline: edge.mainline,
+      origin: edge.origin,
+      slot: 0,
+      siblings: 1,
+    });
   }
 
   // Parallel edges between the same pair of nodes would overlap, so
@@ -221,7 +117,7 @@ export function buildGraph(
     taken.set(key, slot + 1);
   }
 
-  return { nodes, edges: simEdges, byId, byKey, bands: [], size: { width: 0, height: 0 } };
+  return { nodes, edges: simEdges, byId, byKey, size: { width: 0, height: 0 } };
 }
 
 function pairKey(edge: SimEdge): string {
@@ -348,60 +244,6 @@ export function layoutRadial(model: GraphModel, width: number, height: number): 
     node.vx = 0;
     node.vy = 0;
   });
-}
-
-/** Lay the mainline out as a column of phase bands. */
-export function layoutMainline(model: GraphModel, phases: Phase[], width: number): Band[] {
-  const usable = Math.max(CARD, width - RAIL - 40);
-  const perRow = Math.max(1, Math.floor(usable / CARD));
-  let y = 24;
-
-  const bands: Band[] = [];
-  phases.forEach((phase, index) => {
-    // The nodes of a band are the artifacts it delivers; the ones it
-    // consumes live in the band that produced them.
-    const produced = model.nodes.filter((node) => node.phase === phase.id);
-    const rows = Math.max(1, Math.ceil(produced.length / perRow));
-    const top = y;
-    const hasInputs = phase.inputs.length > 0;
-    const height = BAND_TOP + rows * ROW + (hasInputs ? INPUT_LINE + 14 : BAND_PAD);
-
-    produced.forEach((node, position) => {
-      if (node.fx !== null) return;
-      const column = position % perRow;
-      const row = Math.floor(position / perRow);
-      node.x = RAIL + column * CARD + CARD / 2;
-      node.y = top + BAND_TOP + row * ROW + ROW / 2;
-      node.vx = 0;
-      node.vy = 0;
-    });
-
-    bands.push({
-      phase,
-      index,
-      top,
-      height,
-      count: produced.length,
-      outputs: phase.outputs.length,
-      inputs: phase.inputs.length,
-      wiring: phase.wiring.length,
-      inModule: phase.inModule,
-      inputItems: phase.inputs
-        .map((id) => {
-          const node = model.byId.get(id);
-          if (!node) return null;
-          return { id, label: node.label };
-        })
-        .filter((item): item is { id: string; label: string } => item !== null),
-      rows,
-    });
-    y = top + height + BAND_GAP;
-  });
-
-  model.bands = bands;
-  model.size = { width, height: y };
-
-  return bands;
 }
 
 /** The path of an edge in the schema view. */
