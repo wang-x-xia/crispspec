@@ -4,6 +4,18 @@
 
 将 Requirement 分解为面向实现的最小交付单元，连接需求层（L1）与架构层（L2）。每个 User Story 对应一个可独立验收的行为切片，通过结构化的验收条件（前置条件 + 预期结果）消除"完成"的歧义。
 
+**分解发生在交互层面。** 一条需求往往是一个复杂流程，分解要回答的是：
+这个流程在**可操作的范畴**下有哪几步——每一步一个 User Story。
+拆出来的每一步都是人和系统之间一次完整的交互，而不是实现上的一个函数。
+
+因为解析 Draft 时需求已经被扩展过，拆分过程中可能带出新的业务概念：
+一个支付的流程里可能包含异步通知，这个通知就是独立的另一个 User Story
+（当支付成功时，会收到通知）。
+
+**每个 User Story 恰好对应一个模块。** 入口模块决定这条故事从哪儿进、由谁开发：
+前端模块、命令行模块等等（大型项目里前端本身还会拆成多个模块）。
+这条关系写在 `## 关联` 表里（边类型 `ASSIGNED_TO`），基数是 1 → 1。
+
 ---
 
 ## 字段定义
@@ -85,6 +97,7 @@ acceptance_criteria:
 | 方向 | 边类型 | 目标制品 |
 |------|--------|---------|
 | ← 入 | `DECOMPOSES_INTO` | [Requirement](requirement.md) |
+| 出 → | `ASSIGNED_TO` | [Module](../module/module.md)（一个——这条故事由它负责开发） |
 | 出 → | `ACTED_BY` | [Role](../access/role.md) |
 | 出 → | `IMPLEMENTED_BY` | [Interface](../contract/interface.md) / [Orchestration](../behavior/orchestration.md) / [Reaction](../behavior/reaction.md) / [Schedule](../behavior/schedule.md)（从 Criterion.when 派生） |
 | 出 → | `TESTED_BY` | [Scenario Test](../test/scenario-test.md) |

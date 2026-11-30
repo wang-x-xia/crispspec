@@ -41,7 +41,7 @@ export function MainlineView({ query }: { query: string }) {
                 >
                   <span className="step">{item.lateral ? '横切' : index + 1}</span>
                   <span className="label">{item.label}</span>
-                  <span className="num">{item.artifacts.length}</span>
+                  <span className="num">{item.outputs.length}</span>
                 </button>
               </li>
             ))}
@@ -52,7 +52,7 @@ export function MainlineView({ query }: { query: string }) {
           <h2>图例</h2>
           <ul className="legend-list">
             <li>
-              <i className="dot prepared" /> 可提前准备
+              <i className="dot frame" /> 模块内部范围
             </li>
             <li>
               <i className="dot lateral" /> 横切关注点
@@ -64,10 +64,15 @@ export function MainlineView({ query }: { query: string }) {
           <h2>说明</h2>
           <p className="note">
             域是"关注点"的横向切分，主线是"工作顺序"的纵向推进——两者正交。
-            每个阶段分「产出」与「可提前准备」：后者可以早就准备好，主线只说它在这一步已经就位。
+            每个阶段分「输入」与「产出」：输入是这一步消费的东西，产出是这一步交付的东西。
+            一件制品既在输入又在产出里，说明它早已备好、到此已经就位。
           </p>
           <p className="note">
-            这里只呈现主线的骨架：阶段、产出、可提前准备的东西，
+            从「契约定义」起进入模块范畴——框框里的这些步骤都属于某一个模块；
+            需求阶段是跨模块的，横切阶段贯穿全程。
+          </p>
+          <p className="note">
+            这里只呈现主线的骨架：阶段、输入、产出，
             以及每个阶段的交接清单（点阶段带看）。
             关系边全部留在
             <a href="#/graph">体系图</a>里。
@@ -81,7 +86,7 @@ export function MainlineView({ query }: { query: string }) {
           mode="mainline"
           phases={phases}
           layout="force"
-          showLabels
+          showLabels={false}
           dimMode={false}
           query={query}
           selectedId={selectedNode}

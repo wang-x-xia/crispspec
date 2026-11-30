@@ -18,39 +18,91 @@ test('内容编译没有发现问题', () => {
   assert.deepEqual(problems, []);
 });
 
-test('每种制品恰好属于一个主线阶段', () => {
-  const seen = new Map();
-  for (const phase of payload.phases) {
-    for (const id of phase.artifacts) {
-      assert.equal(seen.has(id), false, `制品 ${id} 出现在多个阶段`);
-      seen.set(id, phase.id);
-    }
-  }
+test('每种制品恰好归属于一个主线阶段', () => {
   for (const artifact of payload.artifacts) {
-    assert.equal(seen.has(artifact.id), true, `制品 ${artifact.id} 不在任何阶段`);
+    assert.ok(artifact.phase, `制品 ${artifact.id} 不归属任何阶段`);
+    const phase = payload.phases.find((item) => item.id === artifact.phase);
+    assert.ok(phase, `制品 ${artifact.id} 归属未知阶段 ${artifact.phase}`);
+  }
+});
+
+test('每种制品至少被一个主线阶段产出', () => {
+  const produced = new Set(payload.phases.flatMap((phase) => phase.outputs));
+  for (const artifact of payload.artifacts) {
+    assert.ok(produced.has(artifact.id), `制品 ${artifact.id} 不被任何阶段产出`);
   }
 });
 
 test('主线不重不漏地串起全部制品', () => {
-  const covered = payload.phases.flatMap((phase) => phase.artifacts);
-  assert.equal(covered.length, payload.artifacts.length);
-  assert.equal(new Set(covered).size, payload.artifacts.length);
+  // 归属：每件制品归给第一个产出它的阶段——所以主线上每件制品只出现一次。
+  const seen = new Set();
+  for (const phase of payload.phases) {
+    for (const id of phase.outputs) {
+      if (seen.has(id)) continue;
+      seen.add(id);
+      const artifact = payload.artifacts.find((item) => item.id === id);
+      assert.equal(artifact.phase, phase.id, `制品 ${id} 的归属阶段不是 ${phase.id}`);
+    }
+  }
+  assert.equal(seen.size, payload.artifacts.length);
+});
+
+test('每个阶段的输入都由某个阶段产出', () => {
+  const produced = new Set(payload.phases.flatMap((phase) => phase.outputs));
+  for (const phase of payload.phases) {
+    for (const id of phase.inputs) {
+      assert.ok(produced.has(id), `${phase.id} 的输入 ${id} 没有被任何阶段产出`);
+    }
+  }
+});
+
+test('既是输入又是产出的制品归在自己那个阶段', () => {
+  for (const phase of payload.phases) {
+    for (const id of phase.both) {
+      assert.ok(phase.inputs.includes(id), `${phase.id} 的 ${id} 不在输入里`);
+      assert.ok(phase.outputs.includes(id), `${phase.id} 的 ${id} 不在产出里`);
+    }
+    for (const id of phase.inputs) {
+      assert.equal(
+        phase.both.includes(id),
+        phase.outputs.includes(id),
+        `${phase.id} 的 ${id} 输入即产出的标记不一致`,
+      );
+    }
+  }
 });
 
 test('每条主线交接都是真实存在的关系边', () => {
   const edges = new Set(payload.edges.map((edge) => `${edge.source}|${edge.target}|${edge.relation}`));
   for (const phase of payload.phases) {
+    const scope = new Set([...phase.inputs, ...phase.outputs]);
     for (const handoff of phase.handoff) {
       const key = `${handoff.source}|${handoff.target}|${handoff.relation}`;
       assert.equal(edges.has(key), true, `${phase.id} 的交接 ${key} 不是真实的关系边`);
+      assert.ok(scope.has(handoff.source), `${phase.id} 的交接起点 ${handoff.source} 不在输入或产出里`);
+      assert.ok(scope.has(handoff.target), `${phase.id} 的交接终点 ${handoff.target} 不在输入或产出里`);
     }
   }
 });
 
-test('横切阶段只准备、不产出', () => {
+test('每条内部接线都是真实存在的关系边，且两端都是本阶段的产出', () => {
+  const edges = new Set(payload.edges.map((edge) => `${edge.source}|${edge.target}|${edge.relation}`));
+  for (const phase of payload.phases) {
+    for (const wire of phase.wiring) {
+      const key = `${wire.source}|${wire.target}|${wire.relation}`;
+      assert.equal(edges.has(key), true, `${phase.id} 的接线 ${key} 不是真实的关系边`);
+      assert.ok(phase.outputs.includes(wire.source), `${phase.id} 的接线起点 ${wire.source} 不是本阶段的产出`);
+      assert.ok(phase.outputs.includes(wire.target), `${phase.id} 的接线终点 ${wire.target} 不是本阶段的产出`);
+    }
+  }
+});
+
+test('横切阶段不产出新制品', () => {
   for (const phase of payload.phases.filter((item) => item.lateral)) {
-    assert.equal(phase.produces.length, 0, `横切阶段 ${phase.id} 不应产出制品`);
-    assert.ok(phase.prepares.length > 0, `横切阶段 ${phase.id} 应当准备制品`);
+    assert.ok(phase.outputs.length > 0, `横切阶段 ${phase.id} 应当有产出`);
+    for (const id of phase.outputs) {
+      assert.ok(phase.inputs.includes(id), `横切阶段 ${phase.id} 的产出 ${id} 不在它的输入里`);
+    }
   }
 });
 

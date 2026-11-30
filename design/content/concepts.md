@@ -61,10 +61,10 @@
 
 | 制品类型 | ID 模式 | 文件 | 用途 |
 |---------|---------|------|------|
-| [Draft](requirement/draft.md) | `DRAFT-\d+` | `requirement/draft.md` | 唯一的非结构化入口——人类原始意图 |
-| [Requirement](requirement/requirement.md) | `REQ-\d+` | `requirement/requirement.md` | 消歧后的结构化需求——由多个业务概念描述，向下拆分成多个用户故事 |
-| [User Story](requirement/user-story.md) | `US-\d+` | `requirement/user-story.md` | 面向实现的需求分解单元 |
-| [Business Concept](requirement/business-concept.md) | `BC-\d+` | `requirement/business-concept.md` | 业务概念——映射到哪些内部制品（`as`） |
+| [Draft](requirement/draft.md) | `DRAFT-\d+` | `requirement/draft.md` | 唯一的非结构化入口——未经任何加工的原始输入文本 |
+| [Requirement](requirement/requirement.md) | `REQ-\d+` | `requirement/requirement.md` | 解析 Draft 得到的精确需求——由多个业务概念描述，向下拆分成多个用户故事 |
+| [User Story](requirement/user-story.md) | `US-\d+` | `requirement/user-story.md` | 需求在交互层面拆出的可操作步骤——每一步一个可独立验收的行为切片 |
+| [Business Concept](requirement/business-concept.md) | `BC-\d+` | `requirement/business-concept.md` | 项目的字典——给每一个被提及的概念一个唯一定义 |
 
 ### 契约域
 
@@ -159,15 +159,21 @@ Requirement ──── DESCRIBED_BY ────▶ 多个 Business Concept
   │                                        │ AS
   │  DECOMPOSES_INTO                       ▼
   ▼                                  多个内部制品
-多个 User Story ──── IMPLEMENTED_BY ────▶ （Interface / Orchestration / …）
+多个 User Story ──── ASSIGNED_TO ────▶ 一个 Module（入口模块）
+             └──── IMPLEMENTED_BY ────▶ （Interface / Orchestration / …）
 ```
 
 | 关系 | 基数 | 谁声明 |
 |------|------|--------|
-| `DISAMBIGUATED_INTO` | 1 → 1 | Draft 的下游：消歧后成为一条 Requirement |
+| `DISAMBIGUATED_INTO` | 1 → 1 | Draft 的下游：解析后成为一条 Requirement |
 | `DESCRIBED_BY` | 多 → 多 | 一条需求由若干个业务概念描述 |
-| `DECOMPOSES_INTO` | 1 → 多 | 一条需求拆成若干个用户故事 |
+| `DECOMPOSES_INTO` | 1 → 多 | 一条需求在交互层面拆成若干个用户故事 |
+| `ASSIGNED_TO` | 1 → 1 | 一个用户故事指派给一个模块，由它负责开发 |
 | `AS` | 多 → 多 | Business Concept 映射到哪些内部制品 |
+
+**「解析Draft」这一步做两件事**：给 Draft 里提到的每个概念定名（Business Concept），
+再把 Draft 读成精确的 Requirement——原始输入里"自认为的信息"必须被写明，
+每个词都要能在字典里查到唯一定义。详见 [Business Concept](requirement/business-concept.md)。
 
 **需求不区分概念的语义位置。** 执行者、条件、动作、结果这些角色，
 由每个 Business Concept 自己的 `as` 映射决定：
@@ -184,43 +190,85 @@ Requirement ──── DESCRIBED_BY ────▶ 多个 Business Concept
 域是"关注点"的横向切分，主线是"工作顺序"的纵向推进——两者正交。
 全部制品被主线阶段串成一条不重不漏的链，每一步都由一条**真实存在的关系边**交接。
 
-但主线不声称自己**产出**所有制品。每个阶段分两类：
+每个阶段有两份清单：
 
-- **产出** —— 这一步创建的制品（实心圆点）
-- **可提前准备** —— 这一步用到的、但不必由这一步创建的制品（虚线圆点）：
-  业务概念可以半年前就定义好，错误目录通常先攒出来，仓库先建起来再往里映射，
-  环境与密钥由运维预先备好——主线只说它们在这一步已经就位，不规定它们何时产生
+- **输入** —— 这一步消费的东西：上游阶段交付的制品，或是早已备好、此时正好用上的东西
+- **产出** —— 这一步交付的东西：本阶段创建的，以及此时已经就位的东西
 
-| # | 阶段 | 回答什么 | 产出 | 可提前准备 | 交接 |
-|---|------|---------|------|-----------|------|
-| 1 | 意图捕获 | 人类原始意图是什么？ | Draft | — | — |
-| 2 | 结构化需求 | 消歧之后的需求是什么？ | Requirement | Business Concept | `DISAMBIGUATED_INTO`、`DESCRIBED_BY` |
-| 3 | 需求分解 | 拆成哪些可交付的单元？ | User Story | — | `DECOMPOSES_INTO` |
-| 4 | 契约定义 | 数据长什么样？模块间怎么通信？ | Interface / Entity / Event | Error | `IMPLEMENTED_BY` |
-| 5 | 行为建模 | 状态怎么变？多个接口怎么协调？ | Process / Orchestration / Reaction / Schedule | — | `IMPLEMENTED_BY`、`COMPOSES`、`TRANSITIONS`、`LISTENS_TO` |
-| 6 | 组织归属 | 这些制品归哪个模块管？ | Module | — | `CONTAINS` |
-| 7 | 代码落地 | 逻辑制品对应哪些源码？ | Code Ref | Repository | `CONTAINS`、`LOCATED_IN` |
-| 8 | 验证闭环 | 怎么证明这个制品是对的？ | Acceptance / Scenario / Contract / Transition / Integration Test、Benchmark | — | `TESTED_BY` |
-| 9 | 交付上线 | 部署到哪？配置怎么管？ | Pipeline | Environment / Config Set / Configuration / Secret | `BUILDS`、`DEPLOYS_TO`、`USES_CONFIG`、`OVERRIDES`、`REQUIRES` |
-| 10 | 运维反馈 | 出了什么事？怎么恢复？ | Incident / Runbook / Playbook | — | `AFFECTS`、`RESOLVED_BY`、`HANDLES` |
+**一件制品既在输入又在产出里**，说明它可以提前准备：
+业务概念可以半年前就定义好，错误目录通常先攒出来，仓库先建起来再往里映射，
+环境与密钥由运维预先备好——它既是这一步的输入，也是这一步已经就位的东西。
+主线不规定它们何时产生，只说它们在这一步已经就位。
 
-横切关注点——它们不推进主线，也不由主线产出，但贯穿主线全程：
+第一步「意图捕获」只做**保存**：关于软件产品的原始文本原样存成 Draft，
+不解释、不结构化、不补全——加工从「解析Draft」那一步才开始。
 
-| 阶段 | 回答什么 | 可提前准备 | 交接 |
-|------|---------|-----------|------|
-| 治理约束 | 底线是什么？依赖了谁？ | Constraint / Metric / Dependency | `CONSTRAINED_BY`、`MEASURES`、`DEPENDS_ON` |
-| 访问控制 | 谁能访问什么？ | Role / Permission | `AUTHORIZED_BY`、`HAS_PERMISSION` |
-| 制品结构 | 每个制品的结构由谁定义？ | Type Def | — |
+| # | 阶段 | 回答什么 | 输入 | 产出 | 交接 | 内部接线 |
+|---|------|---------|------|------|------|--------|
+| 1 | 意图捕获 | 人类给出的原始输入是什么？ | — | Draft | — | — |
+| 2 | 解析Draft | 原始输入该怎么读成精确的需求？ | Draft / Business Concept | Requirement / Business Concept | `DISAMBIGUATED_INTO` | `DESCRIBED_BY` |
+| 3 | 需求分解 | 一个复杂流程拆成多少步可操作的？ | Requirement / Business Concept | User Story / Business Concept | `DECOMPOSES_INTO` | — |
+| 4 | 入口模块 | 每个 User Story 由哪个模块负责开发？ | User Story / Module | Module | `ASSIGNED_TO` | — |
+| 5 | 模块设计 | 这个模块长什么样？接口、数据与行为怎么定？ | User Story / Module / Interface / Entity / Event / Error | Interface / Entity / Event / Error / Process / Orchestration / Reaction / Schedule | `IMPLEMENTED_BY`、`CONTAINS` | `USES_TYPE`、`RETURNS`、`PROJECTS_FROM`、`TRANSITIONS`、`TRIGGERS`、`COMPOSES`、`LISTENS_TO`、`TARGETS` |
+| 6 | 代码落地 | 逻辑制品对应哪些源码？ | Module / Repository | Code Ref / Repository | `CONTAINS` | `LOCATED_IN` |
+| 7 | 验证闭环 | 怎么证明这个制品是对的？ | Requirement / User Story / Interface / Process / Module / Constraint | Acceptance / Scenario / Contract / Transition / Integration Test、Benchmark | `TESTED_BY` | — |
+| 8 | 交付上线 | 部署到哪？配置怎么管？ | Module / Environment / Config Set / Configuration / Secret | Pipeline / Environment / Config Set / Configuration / Secret | `BUILDS` | `DEPLOYS_TO`、`USES_CONFIG`、`OVERRIDES`、`REQUIRES` |
+| 9 | 运维反馈 | 出了什么事？怎么恢复？ | Entity | Incident / Runbook / Playbook | `AFFECTS` | `RESOLVED_BY`、`HANDLES` |
 
-> “语义对齐”曾经是主线上的一个独立阶段，但它其实不产出任何制品——
+**先定入口模块，再设计模块。** 每个 User Story 恰好对应一个模块
+（`ASSIGNED_TO`，基数 1 → 1）——这条故事从哪个模块进、由谁开发。
+前端模块、命令行模块等等；大型项目里前端本身还会拆成多个模块。
+模块通常先规划出来，所以它既是这一步的输入，也是这一步的产出。
+
+**契约与行为本来就是一回事的两面**，所以它们合成了一个「模块设计」阶段：
+对外提供什么接口、里面有什么数据、状态怎么变、多个接口怎么协调——
+都是同一个模块的设计。接口与实体先定下来，行为就在它们之上展开，
+所以它们既是这一步的输入，也是这一步的产出。
+
+**模块里的东西不是一袋散件。** 每个阶段有两类关系边：
+
+- **交接** —— 这一步与上游（或其它阶段）的接口
+- **内部接线** —— 两端都是这一步自己的产出，它们怎么互相咬合
+
+「模块设计」的内部接线，就是这个模块的骨架：
+
+| 起点 | 关系 | 终点 | 说的是什么 |
+|------|------|------|-----------|
+| Interface | `USES_TYPE` | Entity | 接口用到的数据 |
+| Interface | `RETURNS` | Error | 接口可能返回的错误 |
+| Entity | `PROJECTS_FROM` | Entity | 投影实体 → 主实体（多模块共享概念） |
+| Process | `TRANSITIONS` | Entity | 状态机作用在哪个实体上 |
+| Process | `TRIGGERS` | Event | 状态转换触发的事件 |
+| Orchestration | `COMPOSES` | Interface | 编排组合了哪些接口 |
+| Reaction | `LISTENS_TO` | Event | 反应器监听的事件 |
+| Reaction | `TARGETS` | Entity | 反应器作用的实体 |
+| Schedule | `TARGETS` | Entity | 定时任务作用的实体 |
+
+**从第 5 步起进入模块范畴。** 模块设计、代码落地……
+这些步骤都发生在**某一个模块内部**——同一个模块的契约、行为、代码与运维制品是成套的
+（前端「开发主线」视图里用一个框框住它们）。
+前 4 步是跨模块的：需求是全局的，指派只是把故事分派到各个模块；
+横切阶段则贯穿全程，不属于任何一个模块。
+
+横切关注点——它们不推进主线，但贯穿主线全程：
+它们的产出都是早已备好的东西（产出 ⊆ 输入），所以不往前推任何一步。
+
+| 阶段 | 回答什么 | 输入 | 产出 | 交接 |
+|------|---------|------|------|------|
+| 治理约束 | 底线是什么？依赖了谁？ | Module / Constraint / Metric / Dependency | Constraint / Metric / Dependency | `CONSTRAINED_BY`、`MEASURES`、`DEPENDS_ON` |
+| 访问控制 | 谁能访问什么？ | Interface / Secret / Role / Permission | Role / Permission | `AUTHORIZED_BY`、`HAS_PERMISSION` |
+| 制品结构 | 每个制品的结构由谁定义？ | Type Def | Type Def | — |
+
+> “语义对齐”曾经是主线上的一个独立阶段，但它其实不交付任何制品——
 > 业务概念到技术制品的映射是一条**关系**（`AS`），不是一件东西。
 > 所以它不进主线：语义对齐在「体系图」里表达，主线只管工作顺序。
 
 > 主线声明在 [`artifacts.yaml`](../data/artifacts.yaml) 的 `mainline:` 段，
 > 可视化页面里的「开发主线」视图就是它——
-> **只呈现骨架**：阶段、产出、可提前准备的东西与每个阶段的交接清单；
+> **只呈现骨架**：阶段、输入、产出与每个阶段的交接清单；
 > 关系边属于体系图，不画在这里。
-> 两条约束由构建脚本保证：**每种制品恰好属于一个阶段**，
+> 三条约束由构建脚本保证：**每种制品恰好归属于一个阶段**（第一个产出它的阶段），
+> **每个输入都真的被某个阶段产出**，
 > **每条交接都是真实存在的关系边**——改了关系却忘了改主线，前端就构建不过。
 
 ---
@@ -307,6 +355,7 @@ graph TD
     end
 
     %% 需求 → 实现
+    US -->|ASSIGNED_TO| MOD
     US -->|IMPLEMENTED_BY| API
     US -->|IMPLEMENTED_BY| ORCH
 

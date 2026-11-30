@@ -1,5 +1,5 @@
 import { artifactById, domainColor, phaseById } from '../data';
-import type { Artifact, Phase } from '../types';
+import type { Artifact, Handoff, Phase } from '../types';
 
 /** The detail panel of the graph views. */
 export function ArtifactPanel({
@@ -50,7 +50,6 @@ export function ArtifactPanel({
         {phase && (
           <span className="badge">
             {phase.label}
-            {artifact.prepared ? ' · 可提前准备' : ''}
           </span>
         )}
         {artifact.lateral && <span className="badge">横切</span>}
@@ -175,7 +174,7 @@ export function PhasePanel({
       <div className="empty">
         点击阶段带
         <br />
-        查看该阶段的制品与交接
+        查看该阶段的输入、产出与交接
       </div>
     );
   }
@@ -184,40 +183,57 @@ export function PhasePanel({
     <div className="panel-body">
       <h3>{phase.label}</h3>
       <div className="sub">{phase.question}</div>
+      {phase.note && <p className="note">{phase.note}</p>}
 
       <div className="badge-row">
         {phase.lateral && <span className="badge">横切关注点</span>}
-        <span className="badge">{phase.produces.length} 产出</span>
-        <span className="badge">{phase.prepares.length} 可提前准备</span>
+        {phase.inModule && <span className="badge">模块内部</span>}
+        <span className="badge">{phase.outputs.length} 产出</span>
+        <span className="badge">{phase.inputs.length} 输入</span>
         <span className="badge">{phase.handoff.length} 次交接</span>
       </div>
 
-      <ArtifactList title="本阶段产出" ids={phase.produces} onSelect={onSelect} />
-      <ArtifactList title="可提前准备（不由本阶段产出）" ids={phase.prepares} onSelect={onSelect} />
+      <ArtifactList title="输入" ids={phase.inputs} onSelect={onSelect} />
+      <ArtifactList title="产出" ids={phase.outputs} onSelect={onSelect} />
 
-      {phase.handoff.length > 0 && (
-        <>
-          <h4>交接</h4>
-          <ul className="rel-list">
-            {phase.handoff.map((handoff) => {
-              const source = artifactById.get(handoff.source);
-              const target = artifactById.get(handoff.target);
-              if (!source || !target) return null;
-              return (
-                <li key={`${handoff.source}-${handoff.relation}-${handoff.target}`}>
-                  <button type="button" className="rel-link" onClick={() => onSelect(handoff.target)}>
-                    <span className="rel">{handoff.relation}</span>
-                    <span className="tgt">
-                      {source.name} → {target.name}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </>
-      )}
+      <RelationGroup title="交接" relations={phase.handoff} onSelect={onSelect} />
+      <RelationGroup title="内部接线" relations={phase.wiring} onSelect={onSelect} />
     </div>
+  );
+}
+
+/** A group of relations of one phase: 交接 or 内部接线。 */
+function RelationGroup({
+  title,
+  relations,
+  onSelect,
+}: {
+  title: string;
+  relations: Handoff[];
+  onSelect: (id: string) => void;
+}) {
+  if (relations.length === 0) return null;
+  return (
+    <>
+      <h4>{title}</h4>
+      <ul className="rel-list">
+        {relations.map((relation) => {
+          const source = artifactById.get(relation.source);
+          const target = artifactById.get(relation.target);
+          if (!source || !target) return null;
+          return (
+            <li key={`${relation.source}-${relation.relation}-${relation.target}`}>
+              <button type="button" className="rel-link" onClick={() => onSelect(relation.target)}>
+                <span className="rel">{relation.relation}</span>
+                <span className="tgt">
+                  {source.name} → {target.name}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </>
   );
 }
 

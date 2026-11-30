@@ -76,7 +76,6 @@ export interface Artifact {
   outgoing: OutgoingRelation[];
   incoming: IncomingRelation[];
   phase: string | null;
-  prepared: boolean;
   lateral: boolean;
 }
 
@@ -99,11 +98,21 @@ export interface Phase {
   id: string;
   label: string;
   question: string;
-  produces: string[];
-  prepares: string[];
-  artifacts: string[];
+  /** 这一阶段到底在干什么——职责边界的一句话说明。 */
+  note: string;
+  /** 这一步是否发生在某个模块内部。 */
+  inModule: boolean;
+  /** 这一步消费的东西。 */
+  inputs: string[];
+  /** 这一步交付的东西。 */
+  outputs: string[];
+  /** 既是输入又是产出——早已备好、到此就位。 */
+  both: string[];
   lateral: boolean;
+  /** 交接：这一步与其它阶段之间的边。 */
   handoff: Handoff[];
+  /** 接线：这一步内部的制品怎么互相咬合。 */
+  wiring: Handoff[];
 }
 
 export interface RelationType {

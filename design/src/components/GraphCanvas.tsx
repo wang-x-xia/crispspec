@@ -7,6 +7,8 @@ import {
   type GraphModel,
   type SimEdge,
   type SimNode,
+  BAND_TOP,
+  ROW,
   edgeGeometry,
   layoutDomain,
   layoutMainline,
@@ -126,18 +128,22 @@ export function GraphCanvas(props: GraphCanvasProps) {
     const hasQuery = needle.length > 0;
 
     const nodeVisible = (node: SimNode) => visibleDomains.has(node.domain);
-    const edgeVisible = (edge: SimEdge) =>
-      visibleRelations.has(edge.relation) && nodeVisible(edge.source) && nodeVisible(edge.target);
+    const edgeVisible = (edge: SimEdge) => {
+      // 主线视图只画阶段内部的接线；体系图画全部关系（按类型筛选）。
+      if (mode === 'mainline') {
+        return edge.internal && nodeVisible(edge.source) && nodeVisible(edge.target);
+      }
+      return visibleRelations.has(edge.relation) && nodeVisible(edge.source) && nodeVisible(edge.target);
+    };
 
     for (const node of model.nodes) {
-      const element = nodeRefs.current.get(node.id);
+      const element = nodeRefs.current.get(node.key);
       if (!element) continue;
       element.setAttribute('transform', `translate(${node.x},${node.y})`);
       element.style.display = nodeVisible(node) ? '' : 'none';
 
       let classes = 'node';
       if (node.id === CONTAINER_ID) classes += ' container';
-      if (node.prepared) classes += ' prepared';
       if (selectedId) {
         if (node.id === selectedId) classes += ' selected';
         else if (neighbors.has(node.id)) classes += ' neighbor';
@@ -160,6 +166,7 @@ export function GraphCanvas(props: GraphCanvasProps) {
       let classes = 'edge';
       if (edge.bidirectional) classes += ' both';
       if (edge.mainline) classes += ' main';
+      if (edge.internal) classes += ' internal';
       if (edge.relation === 'CONTAINS') classes += ' contain';
       if (dimMode && selectedId && !touches) classes += ' dim';
       if (touches) classes += ' hot';
@@ -175,11 +182,11 @@ export function GraphCanvas(props: GraphCanvasProps) {
         label.setAttribute('class', labelClasses);
       }
     }
-  }, [dimMode, model, query, selectedId, showLabels, visibleDomains, visibleRelations]);
+  }, [dimMode, mode, model, query, selectedId, showLabels, visibleDomains, visibleRelations]);
 
   const paintGeometry = useCallback(() => {
     for (const node of model.nodes) {
-      const element = nodeRefs.current.get(node.id);
+      const element = nodeRefs.current.get(node.key);
       if (!element) continue;
       element.setAttribute('transform', `translate(${node.x},${node.y})`);
     }
@@ -279,8 +286,8 @@ export function GraphCanvas(props: GraphCanvasProps) {
       const target = event.target as Element;
       const nodeElement = target.closest?.('.node');
       if (nodeElement) {
-        const id = nodeElement.getAttribute('data-id');
-        const node = id ? model.byId.get(id) : undefined;
+        const id = nodeElement.getAttribute('data-key');
+        const node = id ? model.byKey.get(id) : undefined;
         if (!node) return;
         dragRef.current = { node, moved: false };
         node.fx = node.x;
@@ -298,7 +305,7 @@ export function GraphCanvas(props: GraphCanvasProps) {
       autoFitRef.current = false;
       svgRef.current?.classList.add('panning');
     },
-    [model.byId],
+    [model.byKey],
   );
 
   const onMouseMove = useCallback(
@@ -346,8 +353,8 @@ export function GraphCanvas(props: GraphCanvasProps) {
       const target = event.target as Element;
       const nodeElement = target.closest?.('.node');
       if (!nodeElement) return;
-      const id = nodeElement.getAttribute('data-id');
-      const node = id ? model.byId.get(id) : undefined;
+      const id = nodeElement.getAttribute('data-key');
+      const node = id ? model.byKey.get(id) : undefined;
       if (!node) return;
       const rect = svgRef.current?.getBoundingClientRect();
       if (!rect) return;
@@ -360,7 +367,7 @@ export function GraphCanvas(props: GraphCanvasProps) {
       applyTransform();
       onSelectNode(node.id);
     },
-    [applyTransform, model.byId, onSelectNode],
+    [applyTransform, model.byKey, onSelectNode],
   );
 
   const onWheel = useCallback(
@@ -469,11 +476,11 @@ export function GraphCanvas(props: GraphCanvasProps) {
         <g className="node-layer">
           {model.nodes.map((node) => (
             <g
-              key={node.id}
-              data-id={node.id}
+              key={node.key}
+              data-key={node.key}
               ref={(element) => {
-                if (element) nodeRefs.current.set(node.id, element);
-                else nodeRefs.current.delete(node.id);
+                if (element) nodeRefs.current.set(node.key, element);
+                else nodeRefs.current.delete(node.key);
               }}
               className="node"
               style={{ ['--domain' as string]: domainColor.get(node.domain) }}
@@ -523,6 +530,16 @@ function BandLayer({
   onSelectPhase: (id: string) => void;
 }) {
   const width = model.size.width;
+
+  // 模块内部的那些阶段被一个框框住——它们属于某一个模块。
+  const inModule = bands.filter((band) => band.inModule);
+  const first = inModule[0];
+  const last = inModule[inModule.length - 1];
+  const frame =
+    first && last
+      ? { top: first.top - 14, bottom: last.top + last.height + 14, labelY: first.top + 26 }
+      : null;
+
   return (
     <g className="band-layer">
       {bands.length > 1 && (
@@ -539,14 +556,6 @@ function BandLayer({
           onClick={() => onSelectPhase(band.phase.id)}
         >
           <rect className="band-bg" x={0} y={band.top} width={width} height={band.height} rx={14} />
-          {band.splitY !== null && (
-            <>
-              <line className="band-split" x1={198} x2={width - 24} y1={band.splitY} y2={band.splitY} />
-              <text className="band-split-label" x={width - 28} y={band.splitY - 6}>
-                可提前准备
-              </text>
-            </>
-          )}
           <circle className="band-step-bg" cx={34} cy={band.top + 30} r={12} />
           <text className="band-step" x={34} y={band.top + 31}>
             {band.phase.lateral ? '横切' : band.index + 1}
@@ -558,12 +567,30 @@ function BandLayer({
             {band.phase.question}
           </text>
           <text className="band-count" x={58} y={band.top + 65}>
-            {band.produced > 0
-              ? `产出 ${band.produced}${band.prepared > 0 ? ` · 预备 ${band.prepared}` : ''}`
-              : `预备 ${band.prepared}`}
+            产出 {band.outputs} · 输入 {band.inputs}
+            {band.wiring > 0 ? ` · 内部接线 ${band.wiring}` : ''}
           </text>
+          {band.inputItems.length > 0 && (
+            <text className="band-inputs" x={58} y={band.top + BAND_TOP + band.rows * ROW + 16}>
+              <tspan>输入：</tspan>
+              {band.inputItems.map((item, index) => (
+                <tspan key={item.id}>
+                  {item.label}
+                  {index < band.inputItems.length - 1 ? ' · ' : ''}
+                </tspan>
+              ))}
+            </text>
+          )}
         </g>
       ))}
+      {frame && (
+        <g className="module-frame">
+          <rect x={6} y={frame.top} width={width - 12} height={frame.bottom - frame.top} rx={20} />
+          <text x={width - 24} y={frame.labelY}>
+            模块内部范围 · 这些步骤属于某一个模块
+          </text>
+        </g>
+      )}
     </g>
   );
 }
