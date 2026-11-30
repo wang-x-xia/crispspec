@@ -26,7 +26,7 @@ const stats = payload.stats;
 console.log('✓ 内容已编译');
 console.log(
   `  ${stats.artifacts} 种制品 · ${stats.edges} 条关系 · ${stats.relations} 种关系类型 · ` +
-    `${stats.phases} 个主线阶段 · ${stats.docs} 篇文档 · ${stats.fields} 个字段`,
+    `${stats.domains} 个域 · ${stats.docs} 篇文档 · ${stats.fields} 个字段`,
 );
 for (const warning of warnings) console.warn(`  ! ${warning}`);
 console.log(`  → ${toPosix(relative(PROJECT_ROOT, OUTPUT_FILE))}`);

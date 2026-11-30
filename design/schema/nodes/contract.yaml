@@ -1,0 +1,133 @@
+# 契约域的节点类型
+#
+# 契约域讲的是"数据长什么样、模块间怎么通信"——
+# 实体、接口、事件、错误，都是可以拿给别人看的契约。
+
+nodes:
+  - type: entity
+    name: Entity
+    domain: contract
+    id: { prefix: ENT, pattern: "ENT-\\d+" }
+    doc: contract/entity.md
+    purpose: 数据结构契约——实体与字段定义
+    fields:
+      - { name: id, type: string, constraint: "ENT-\\d+", desc: 唯一标识符 }
+      - { name: name, type: string, constraint: "PascalCase，≤ 80 字符", desc: "描述性——实体名称" }
+      - { name: description, type: string, constraint: "≤ 200 字符", desc: "描述性——一句话说明" }
+      - { name: type, type: enum, desc: DDD 分类 }
+      - { name: fields, type: "list<Field>", constraint: "≥ 1 条", desc: 字段列表 }
+      - { name: indexes, type: "list<Index>", desc: 索引列表 }
+      - { name: constraints, type: "list<TableConstraint>", desc: 表级约束 }
+    enums:
+      type:
+        AGGREGATE_ROOT: 聚合根——事务和一致性的边界
+        ENTITY: 普通实体——有独立 ID，从属于聚合根
+        VALUE_OBJECT: 值对象——无独立 ID，不可变
+        ENUM_TABLE: 枚举表——存储系统级枚举值
+    structs:
+      Field:
+        desc: 实体的一个字段
+        fields:
+          - { name: name, type: string, constraint: snake_case }
+          - { name: type, type: enum, constraint: "`UUID` `STRING` `INTEGER` `DECIMAL` `BOOLEAN` `DATETIME` `ENUM` `JSON` `REF`" }
+          - { name: required, type: boolean }
+          - { name: primary_key, type: boolean, constraint: "默认 `false`" }
+          - { name: foreign_key, type: ref, constraint: "格式 `ENT-XXX.field_name`（可选）" }
+          - { name: enum_values, type: "list<string>", constraint: "仅 `type: ENUM` 时" }
+          - { name: precision, type: integer, constraint: "仅 `type: DECIMAL` 时" }
+          - { name: default, type: any, constraint: "默认值（可选）" }
+
+      Index:
+        desc: 实体的一个索引
+        fields:
+          - { name: fields, type: "list<string>", desc: 字段名列表 }
+          - { name: type, type: enum, constraint: "`BTREE` `HASH` `COMPOSITE` `FULLTEXT` `GIN`" }
+          - { name: unique, type: boolean, constraint: "默认 `false`" }
+
+      TableConstraint:
+        desc: 表级约束
+        fields:
+          - { name: type, type: enum, constraint: "`UNIQUE` `CHECK` `FOREIGN_KEY`" }
+          - { name: fields, type: "list<string>", desc: 涉及的字段 }
+          - { name: expression, type: string, constraint: "仅 `CHECK` 时，SQL 表达式（如 `total_amount >= 0`）" }
+
+  - type: interface
+    name: Interface
+    domain: contract
+    id: { prefix: API, pattern: "API-\\d+" }
+    doc: contract/interface.md
+    purpose: 同步 API 契约——请求、响应、错误码
+    fields:
+      - { name: id, type: string, constraint: "API-\\d+", desc: 唯一标识符 }
+      - { name: name, type: string, constraint: "≤ 80 字符", desc: "描述性——接口名称" }
+      - { name: description, type: string, constraint: "≤ 200 字符", desc: "描述性——一句话说明" }
+      - { name: protocol, type: enum, constraint: "`HTTP` `gRPC` `GraphQL` `WebSocket` `EVENT`", desc: 通信协议 }
+      - { name: method, type: enum, constraint: "`GET` `POST` `PUT` `DELETE` `PATCH`", desc: "HTTP 方法（仅 `protocol: HTTP`）" }
+      - { name: path, type: string, constraint: "URL 模式（如 `/api/v1/refunds`）", desc: 端点路径 }
+      - { name: version, type: string, constraint: semver, desc: 接口版本 }
+      - { name: idempotent, type: boolean, desc: 是否幂等 }
+      - { name: auth, type: Auth, desc: 认证要求 }
+      - { name: request_fields, type: "list<TypedField>", desc: 请求参数 }
+      - { name: response_fields, type: "list<TypedField>", desc: 响应字段 }
+      - { name: rate_limit, type: RateLimit, desc: 限流策略（可选） }
+    structs:
+      Auth:
+        desc: 认证要求
+        fields:
+          - { name: required, type: boolean }
+          - { name: type, type: enum, constraint: "`NONE` `API_KEY` `JWT` `OAuth2` `mTLS`" }
+
+      RateLimit:
+        desc: 限流策略
+        fields:
+          - { name: requests, type: integer, desc: 允许的请求数 }
+          - { name: window, type: integer, desc: 时间窗口长度 }
+          - { name: window_unit, type: enum, constraint: "`SECOND` `MINUTE` `HOUR` `DAY`" }
+
+  - type: error
+    name: Error
+    domain: contract
+    id: { prefix: ERR, pattern: "ERR-\\d+" }
+    doc: contract/error.md
+    purpose: 错误目录——统一错误码、状态码、重试策略
+    fields:
+      - { name: id, type: string, constraint: "ERR-\\d+", desc: 唯一标识符 }
+      - { name: name, type: string, constraint: "≤ 80 字符", desc: "描述性——错误名称" }
+      - { name: description, type: string, constraint: "≤ 200 字符", desc: "描述性——一句话说明" }
+      - { name: error_key, type: string, constraint: UPPER_SNAKE_CASE, desc: 唯一业务错误标识 }
+      - { name: http_status, type: integer, desc: "默认 HTTP 状态码" }
+      - { name: retryable, type: boolean, desc: 客户端是否应重试 }
+      - { name: category, type: enum, desc: 错误分类 }
+    enums:
+      category:
+        VALIDATION: 输入校验失败
+        AUTHORIZATION: 认证 / 授权失败
+        RATE_LIMIT: 限流拒绝
+        DEPENDENCY: 下游依赖故障
+        BUSINESS: 业务规则拒绝
+        SYSTEM: 系统内部错误
+
+  - type: event
+    name: Event
+    domain: contract
+    id: { prefix: EVT, pattern: "EVT-\\d+" }
+    doc: contract/event.md
+    purpose: 异步通信契约——领域事件
+    fields:
+      - { name: id, type: string, constraint: "EVT-\\d+", desc: 唯一标识符 }
+      - { name: name, type: string, constraint: "PascalCase，≤ 80 字符", desc: "描述性——事件名称" }
+      - { name: description, type: string, constraint: "≤ 200 字符", desc: "描述性——一句话说明" }
+      - { name: type, type: enum, desc: 事件类别 }
+      - { name: source_transition, type: SourceTransition, desc: 触发源状态转换（可选，与 Process 关联时填写） }
+      - { name: payload_fields, type: "list<TypedField>", desc: 事件载荷字段 }
+    enums:
+      type:
+        DOMAIN: 业务领域事件（OrderCreated、PaymentConfirmed）
+        INTEGRATION: 系统集成事件（ConfigChanged、ServiceRegistered）
+        NOTIFICATION: 通知类事件（EmailSent、SmsPushed）
+    structs:
+      SourceTransition:
+        desc: 标记该事件由哪条状态转换触发
+        fields:
+          - { name: from_state, type: string, desc: 起始状态 ID }
+          - { name: to_state, type: string, desc: 目标状态 ID }

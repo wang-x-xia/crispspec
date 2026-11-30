@@ -1,0 +1,50 @@
+# 系统级 schema 定义
+#
+# 这里放"整个图数据库系统"层面的东西：
+#   meta   —— 这个 schema 是什么、什么时候定的
+#   types  —— 跨节点复用的值类型（节点字段可以直接引用它们）
+#
+# 节点类型在 nodes/ 下，边类型在 edges.yaml，域在 domains.yaml。
+
+meta:
+  updated: "2026-11-30"
+  phase: design
+  summary: >-
+    除了最开始那份反映人类意图的、模糊的「需求初稿」之外，软件生命周期内的一切——
+    从系统架构、API 接口、数据库设计、业务流程、模块依赖到测试用例和代码本身——
+    都必须由严谨的「结构化制品」来定义和驱动。代码只是这些制品的执行态副产品。
+
+# 跨节点复用的值类型。
+#
+# 这些类型不是节点——它们没有 ID，不会独立存在于图里，
+# 只是"某个字段的形状"。节点的 fields 里用名字直接引用。
+types:
+  # 条件：一个可判定的布尔表达式。
+  Condition:
+    desc: 条件——字段与期望值的比较
+    fields:
+      - { name: field, type: string, desc: 被检查的字段路径（如 `order.total_amount`） }
+      - { name: operator, type: enum, constraint: "`=` `!=` `<` `<=` `>` `>=` `IN` `NOT_IN`", desc: 比较运算符 }
+      - { name: value, type: any, desc: 期望值（与 `values` 二选一） }
+      - { name: values, type: "list<string>", desc: 期望值集合（与 `value` 二选一） }
+
+  # 断言：一个可判定的结果期望。
+  Assertion:
+    desc: 断言——字段与预期结果的比较
+    fields:
+      - { name: field, type: string, desc: 被断言的字段路径（如 `refund.status`） }
+      - { name: operator, type: enum, constraint: "`=` `!=` `<` `<=` `>` `>=` `IN` `NOT_IN` `NOT_NULL`", desc: 断言运算符 }
+      - { name: expected, type: any, desc: 预期结果 }
+      - { name: expected_values, type: "list<any>", desc: 预期结果集合 }
+
+  # 带类型的字段：接口出入参、事件载荷、测试输入都用它。
+  TypedField:
+    desc: 带类型的字段——名字、类型、是否必填
+    fields:
+      - { name: name, type: string, desc: 字段名 }
+      - { name: type, type: enum, constraint: "`UUID` `STRING` `INTEGER` `DECIMAL` `BOOLEAN` `DATETIME` `ENUM` `JSON` `REF`", desc: 字段类型 }
+      - { name: required, type: boolean, desc: 是否必填 }
+      - { name: enum_values, type: "list<string>", desc: "枚举取值（仅 `type: ENUM`）" }
+      - { name: precision, type: integer, desc: "小数精度（仅 `type: DECIMAL`）" }
+      - { name: default, type: any, desc: 默认值 }
+      - { name: value, type: any, desc: 测试值（仅测试制品里出现） }

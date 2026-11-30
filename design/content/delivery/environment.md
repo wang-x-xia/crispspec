@@ -6,45 +6,7 @@
 
 ---
 
-## 字段定义
+## 这一域是全局的
 
-| 字段 | 类型 | 约束 | 说明 |
-|------|------|------|------|
-| `id` | string | `ENV-\d+` | 唯一标识符 |
-| `name` | string | ≤ 80 字符 | **描述性** — 环境名称 |
-| `description` | string | ≤ 200 字符 | **描述性** — 一句话说明 |
-| `type` | enum | 见下方 | 环境类型 |
-| `region` | string | ISO 3166-2 地区代码 | 部署地域（如 `cn-north-1`） |
-| `url` | string | URL 格式 | 访问端点 |
-
-### type 枚举
-
-| 值 | 含义 |
-|----|------|
-| `DEVELOPMENT` | 开发环境——本地或共享开发环境 |
-| `TESTING` | 测试环境——集成测试、QA 验证 |
-| `STAGING` | 预生产环境——生产环境的镜像 |
-| `PRODUCTION` | 生产环境——对外服务 |
-
----
-
-## 格式
-
-```yaml
-id: "ENV-1"
-name: "Production CN"
-description: "中国区生产环境"
-
-type: PRODUCTION
-region: "cn-north-1"
-url: "https://api.example.com"
-```
-
----
-
-## 关联
-
-| 方向 | 边类型 | 目标制品 |
-|------|--------|---------|
-| ← 入 | `DEPLOYS_TO` | [Pipeline](pipeline.md) |
-| 出 → | `USES_CONFIG` | [Config Set](config-set.md) |
+交付域的节点不受单个 Module 管辖——环境、配置与密钥是整个系统的环境，
+不是某个模块的私事。

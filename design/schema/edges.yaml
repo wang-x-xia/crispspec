@@ -1,0 +1,346 @@
+# 边类型（关系）定义
+#
+# 图数据库里的一条边 = 关系类型 + 起点节点 + 终点节点。
+# 这份文件是**所有**关系类型的唯一声明处：边叫什么名字、连的是谁、
+# 是单向还是双向、一对多少、边自己带哪些字段。
+#
+# 字段说明：
+#   name        关系名（大写 + 下划线），全局唯一
+#   from        起点节点类型（可以是列表）
+#   to          终点节点类型（可以是列表）
+#   pairs       显式端点对——当同一个关系名在不同起点上连到不同的终点时用它
+#   direction   one-way（单向）/ two-way（双向）
+#   cardinality 基数，写成 "1 : N" 这样的可读形式
+#   meaning     这条边在说什么（一句话）
+#   fields      边自己带的字段（可选）——节点上放不下的、属于"这次连接"的数据
+#
+# 起点与终点都是**绝对的**：from → to 就是边的方向，
+# 不再像以前那样用"出 → / ← 入"站在某一份文档的视角上描述。
+
+edges:
+  # ── 需求域 ──────────────────────────────────────────────────────────
+  - name: DISAMBIGUATED_INTO
+    from: draft
+    to: requirement
+    direction: one-way
+    cardinality: "1 : 1"
+    meaning: Draft 被解析成一条精确的 Requirement
+
+  - name: DESCRIBED_BY
+    from: requirement
+    to: business-concept
+    direction: one-way
+    cardinality: "N : N"
+    meaning: 这条需求由这些业务概念描述
+
+  - name: DECOMPOSES_INTO
+    from: requirement
+    to: user-story
+    direction: one-way
+    cardinality: "1 : N"
+    meaning: 这条需求在交互层面拆成这些可操作步骤
+
+  - name: ASSIGNED_TO
+    from: user-story
+    to: module
+    direction: one-way
+    cardinality: "1 : 1"
+    meaning: 这条故事由这个模块负责开发
+
+  - name: IMPLEMENTED_BY
+    from: user-story
+    to: [interface, orchestration, reaction, schedule]
+    direction: one-way
+    cardinality: "1 : N"
+    meaning: 这条故事由这些制品实现
+
+  - name: ACTED_BY
+    from: [requirement, user-story]
+    to: role
+    direction: one-way
+    cardinality: "N : 1"
+    meaning: 谁来执行
+
+  - name: AS
+    from: business-concept
+    to: [role, module, entity, interface, orchestration, reaction, schedule, event, error]
+    direction: one-way
+    cardinality: "N : N"
+    meaning: 这个业务概念被映射成了哪些内部制品
+    fields:
+      - { name: artifact_type, type: string, desc: 目标制品的类型键 }
+      - { name: artifact_id, type: string, desc: 目标制品的 ID }
+
+  # ── 组织单元 ────────────────────────────────────────────────────────
+  - name: CONTAINS
+    from: module
+    to:
+      - interface
+      - entity
+      - event
+      - error
+      - process
+      - orchestration
+      - reaction
+      - schedule
+      - code-ref
+      - incident
+      - runbook
+      - playbook
+    direction: one-way
+    cardinality: "1 : N"
+    meaning: 归属——这个制品属于这个模块
+
+  - name: DEPENDS_ON
+    direction: one-way
+    cardinality: "N : N"
+    meaning: 依赖——模块之间，或模块对第三方依赖
+    pairs:
+      # 模块之间的依赖画成双向：彼此都看得见对方。
+      - { from: module, to: module, direction: two-way }
+      - { from: module, to: dependency }
+
+  # ── 契约域 ──────────────────────────────────────────────────────────
+  - name: USES_TYPE
+    from: interface
+    to: entity
+    direction: one-way
+    cardinality: "N : N"
+    meaning: 接口用到的数据
+
+  - name: RETURNS
+    from: interface
+    to: error
+    direction: one-way
+    cardinality: "N : N"
+    meaning: 接口可能返回的错误
+
+  - name: PROJECTS_FROM
+    from: entity
+    to: entity
+    direction: one-way
+    cardinality: "N : 1"
+    meaning: 投影实体 → 主实体（多模块共享同一个现实概念）
+
+  - name: TRANSITIONS
+    from: process
+    to: entity
+    direction: one-way
+    cardinality: "1 : 1"
+    meaning: 状态机作用在哪个实体上
+
+  - name: TRIGGERS
+    from: process
+    to: event
+    direction: one-way
+    cardinality: "1 : N"
+    meaning: 状态转换触发了哪些事件
+
+  - name: COMPOSES
+    from: orchestration
+    to: interface
+    direction: one-way
+    cardinality: "1 : N"
+    meaning: 编排组合了哪些接口
+
+  - name: COORDINATES
+    from: orchestration
+    to: module
+    direction: one-way
+    cardinality: "1 : N"
+    meaning: 参与这次编排的模块
+
+  - name: LISTENS_TO
+    from: reaction
+    to: event
+    direction: one-way
+    cardinality: "1 : N"
+    meaning: 反应器监听哪些事件
+
+  - name: TARGETS
+    from: [reaction, schedule]
+    to: entity
+    direction: one-way
+    cardinality: "1 : N"
+    meaning: 反应器 / 定时任务作用在哪个实体上
+
+  - name: CONSUMED_BY
+    from: event
+    to: module
+    direction: one-way
+    cardinality: "1 : N"
+    meaning: 哪个模块消费这个事件
+
+  # ── 代码域 ──────────────────────────────────────────────────────────
+  - name: LOCATED_IN
+    from: code-ref
+    to: repository
+    direction: one-way
+    cardinality: "1 : 1"
+    meaning: 这段代码在哪个仓库里
+
+  - name: HOSTS
+    from: repository
+    to: module
+    direction: one-way
+    cardinality: "N : N"
+    meaning: 这个仓库承载哪些模块的代码
+
+  - name: IMPLEMENTS
+    from: code-ref
+    to:
+      - entity
+      - interface
+      - error
+      - event
+      - process
+      - orchestration
+      - reaction
+      - schedule
+    direction: one-way
+    cardinality: "1 : N"
+    meaning: 这段代码实现了哪个逻辑制品
+
+  # ── 故障域 ──────────────────────────────────────────────────────────
+  - name: AFFECTS
+    from: incident
+    to: entity
+    direction: one-way
+    cardinality: "N : N"
+    meaning: 这次故障影响了哪个实体
+
+  - name: RESOLVED_BY
+    from: incident
+    to: runbook
+    direction: one-way
+    cardinality: "N : 1"
+    meaning: 这类故障按哪本手册恢复
+
+  - name: HANDLES
+    from: playbook
+    to: incident
+    direction: one-way
+    cardinality: "1 : N"
+    meaning: 这份预案应对哪些故障
+
+  - name: EXECUTES
+    from: playbook
+    to: runbook
+    direction: one-way
+    cardinality: "1 : N"
+    meaning: 这份预案调用哪些手册
+
+  # ── 治理域 ──────────────────────────────────────────────────────────
+  - name: CONSTRAINED_BY
+    from: [module, interface, entity]
+    to: constraint
+    direction: one-way
+    cardinality: "N : 1"
+    meaning: 这个制品必须满足哪些底线
+
+  - name: MEASURES
+    from: [constraint, benchmark]
+    to: metric
+    direction: one-way
+    cardinality: "N : 1"
+    meaning: 用哪个指标来量
+
+  # ── 访问控制域 ──────────────────────────────────────────────────────
+  - name: HAS_PERMISSION
+    from: role
+    to: permission
+    direction: one-way
+    cardinality: "1 : N"
+    meaning: 这个角色拥有哪些授权条目
+
+  - name: INHERITS_FROM
+    from: role
+    to: role
+    direction: one-way
+    cardinality: "1 : 1"
+    meaning: 子角色继承父角色的全部权限
+
+  - name: IDENTIFIED_BY
+    from: role
+    to: entity
+    direction: one-way
+    cardinality: "1 : 1"
+    meaning: 这个角色对应哪个主体实体
+
+  - name: ON_RESOURCE
+    from: permission
+    to: [interface, entity]
+    direction: one-way
+    cardinality: "1 : N"
+    meaning: 授权作用在哪个资源上
+
+  - name: AUTHORIZED_BY
+    direction: one-way
+    cardinality: "N : 1"
+    meaning: 谁能访问它
+    pairs:
+      - { from: interface, to: role }
+      - { from: secret, to: permission }
+
+  # ── 交付域 ──────────────────────────────────────────────────────────
+  - name: BUILDS
+    from: pipeline
+    to: module
+    direction: one-way
+    cardinality: "1 : N"
+    meaning: 这条流水线构建哪些模块
+
+  - name: DEPLOYS_TO
+    from: pipeline
+    to: environment
+    direction: one-way
+    cardinality: "1 : 1"
+    meaning: 部署到哪个环境
+
+  - name: GATES_ON
+    from: pipeline
+    to: constraint
+    direction: one-way
+    cardinality: "1 : N"
+    meaning: 哪些底线是这条流水线的质量关卡
+
+  - name: USES_CONFIG
+    from: environment
+    to: config-set
+    direction: one-way
+    cardinality: "1 : N"
+    meaning: 这个环境用哪些配置集合
+
+  - name: OVERRIDES
+    from: config-set
+    to: configuration
+    direction: one-way
+    cardinality: "1 : N"
+    meaning: 覆盖了哪些配置项
+
+  - name: APPLIES_TO
+    from: config-set
+    to: module
+    direction: one-way
+    cardinality: "1 : N"
+    meaning: 这套配置作用于哪些模块
+
+  - name: REQUIRES
+    from: [environment, module]
+    to: secret
+    direction: one-way
+    cardinality: "N : N"
+    meaning: 需要哪些敏感信息
+
+  # ── 验证域 ──────────────────────────────────────────────────────────
+  - name: TESTED_BY
+    direction: one-way
+    cardinality: "1 : N"
+    meaning: 这个制品由哪种测试制品验证
+    pairs:
+      - { from: requirement, to: acceptance-test }
+      - { from: user-story, to: scenario-test }
+      - { from: interface, to: contract-test }
+      - { from: process, to: transition-test }
+      - { from: module, to: integration-test }
+      - { from: constraint, to: benchmark }

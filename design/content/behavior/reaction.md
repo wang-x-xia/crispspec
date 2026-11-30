@@ -6,41 +6,11 @@
 
 ---
 
-## 字段定义
+## 为什么事件反应器是一个入口
 
-| 字段 | 类型 | 约束 | 说明 |
-|------|------|------|------|
-| `id` | string | `SUB-\d+` | 唯一标识符 |
-| `name` | string | PascalCase，≤ 80 字符 | **描述性** — 反应器名称 |
-| `description` | string | ≤ 200 字符 | **描述性** — 一句话说明 |
-| `idempotent` | boolean | | 处理是否幂等 |
+事件驱动的架构里，系统的行为不都由调用方触发。
+Reaction 是模块对外界事件的自动响应入口：它把"系统内发生了事"
+变成"系统自动做了一件事"。
 
----
-
-## 格式
-
-```yaml
-id: "SUB-1"
-name: "OnPaymentConfirmed"
-description: "支付确认后更新订单状态并发送确认通知"
-
-idempotent: true
-```
-
-```yaml
-id: "SUB-2"
-name: "OnRefundSuccess"
-description: "退款成功后扣减积分并释放优惠券"
-
-idempotent: true
-```
-
----
-
-## 关联
-
-| 方向 | 边类型 | 目标制品 |
-|------|--------|---------|
-| ← 入 | `CONTAINS` | [Module](../module/module.md) |
-| 出 → | `LISTENS_TO` | [Event](../contract/event.md) |
-| 出 → | `TARGETS` | [Entity](../contract/entity.md) |
+它挂在哪个模块上（归属）、听哪个事件（监听）、动哪个实体（作用），
+都是边，不是字段。

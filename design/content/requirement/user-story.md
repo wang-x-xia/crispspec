@@ -14,90 +14,15 @@
 
 **每个 User Story 恰好对应一个模块。** 入口模块决定这条故事从哪儿进、由谁开发：
 前端模块、命令行模块等等（大型项目里前端本身还会拆成多个模块）。
-这条关系写在 `## 关联` 表里（边类型 `ASSIGNED_TO`），基数是 1 → 1。
+这条关系是一条边（`ASSIGNED_TO`），基数是 1 → 1。
 
 ---
 
-## 字段定义
+## 为什么要拆到"可操作"为止
 
-| 字段 | 类型 | 约束 | 说明 |
-|------|------|------|------|
-| `id` | string | `US-\d+` | 唯一标识符 |
-| `name` | string | ≤ 80 字符 | **描述性** — 简短标题 |
-| `description` | string | ≤ 200 字符 | **描述性** — 一句话摘要 |
-| `priority` | enum | `CRITICAL / HIGH / MEDIUM / LOW` | 优先级 |
-| `status` | enum | 见下方 | 故事状态 |
-| `story_points` | integer | Fibonacci: `1, 2, 3, 5, 8, 13, 21` | 复杂度估算 |
-| `acceptance_criteria` | list\<Criterion\> | ≥ 1 条 | 结构化验收条件 |
+一条需求常常是一个复杂流程，而实现者真正要动手的只是其中某一步。
+拆到"可操作"为止，就是拆到"人和系统之间一次完整的交互"为止——
+再往下拆成了函数，再往上拆还是那条需求。
 
-### status 枚举
-
-| 值 | 含义 |
-|----|------|
-| `BACKLOG` | 待排期 |
-| `READY` | 已就绪（所有前置条件满足） |
-| `IN_PROGRESS` | 开发中 |
-| `DONE` | 已完成 |
-| `BLOCKED` | 被阻塞 |
-
----
-
-## 子结构定义
-
-### Criterion（前置条件 / 预期结果）
-
-| 字段 | 类型 | 约束 |
-|------|------|------|
-| `given` | [Condition](../concepts.md#condition) | 前置条件 |
-| `then` | [Assertion](../concepts.md#assertion) | 预期结果 |
-
-> 触发动作（哪个 Interface / Reaction / Schedule）是关系，
-> 由 User Story 的 `IMPLEMENTED_BY` 边表达，不在字段里重复。
-
----
-
-## 格式
-
-```yaml
-id: "US-301"
-name: "VIP用户发起退款申请"
-description: "钻石卡用户可在订单完成后发起退款，享受 24h SLA"
-
-priority: HIGH
-status: READY
-story_points: 5
-
-acceptance_criteria:
-  - given:
-      field: "user.membership_level"
-      operator: IN
-      values: ["GOLD", "DIAMOND"]
-    then:
-      field: "refund.sla"
-      operator: "=="
-      expected: "24h"
-
-  - given:
-      field: "user.membership_level"
-      operator: NOT_IN
-      values: ["GOLD", "DIAMOND"]
-    then:
-      field: "refund.sla"
-      operator: "=="
-      expected: "72h"
-```
-
----
-
-> **关系不在字段里。** 与其它制品的关系统一写在下面的 `## 关联` 表——
-> 字段表只描述这件制品自己的数据，不重复声明"我引用了谁"。
-
-## 关联
-
-| 方向 | 边类型 | 目标制品 |
-|------|--------|---------|
-| ← 入 | `DECOMPOSES_INTO` | [Requirement](requirement.md) |
-| 出 → | `ASSIGNED_TO` | [Module](../module/module.md)（一个——这条故事由它负责开发） |
-| 出 → | `ACTED_BY` | [Role](../access/role.md) |
-| 出 → | `IMPLEMENTED_BY` | [Interface](../contract/interface.md) / [Orchestration](../behavior/orchestration.md) / [Reaction](../behavior/reaction.md) / [Schedule](../behavior/schedule.md)（从 Criterion.when 派生） |
-| 出 → | `TESTED_BY` | [Scenario Test](../test/scenario-test.md) |
+一个 User Story 恰好对应一个模块：故事从哪儿进，就由哪个模块负责开发。
+入口模块先定下来，"模块设计"那一步才有明确的落点。

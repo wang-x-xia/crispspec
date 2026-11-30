@@ -1,0 +1,17 @@
+# 元制品的节点类型
+#
+# 元制品讲的是"制品本身的结构由谁定义"——
+# Type Def 是这套 schema 体系的自描述元制品。
+
+nodes:
+  - type: type-def
+    name: Type Def
+    domain: meta
+    id: { prefix: TYPE, pattern: "TYPE-\\d+" }
+    doc: meta/type-def.md
+    purpose: 制品的结构定义——每个制品的 Schema 由它给出
+    fields:
+      - { name: id, type: string, constraint: "TYPE-\\d+", desc: 唯一标识符 }
+      - { name: name, type: string, constraint: "≤ 80 字符", desc: "描述性——简短标题" }
+      - { name: description, type: string, constraint: 自由文本, desc: "描述性——一句话说明这个类型" }
+      - { name: definition, type: any, desc: "类型自身的定义——具体写法还在设计期" }

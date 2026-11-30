@@ -12,7 +12,10 @@
  */
 
 import { Marked } from 'marked';
+import { existsSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
+
+import { CONTENT_ROOT, PROJECT_ROOT, SCHEMA_ROOT } from './paths.mjs';
 
 /** Convert a Windows path to POSIX form. */
 export function toPosix(path) {
@@ -61,7 +64,7 @@ export function extractMermaid(markdown) {
  * @param {string} options.contentRoot Absolute path of the content directory.
  * @param {string} options.designRoot  Absolute path of the design project.
  */
-export function createLinkResolver({ docId, docs, contentRoot, designRoot }) {
+export function createLinkResolver({ docId, docs, contentRoot = CONTENT_ROOT, designRoot = PROJECT_ROOT }) {
   const docFile = join(contentRoot, `${docId}.md`);
   const baseDir = dirname(docFile);
 
@@ -98,8 +101,14 @@ export function createLinkResolver({ docId, docs, contentRoot, designRoot }) {
     }
     if (absolute.startsWith(designRoot + sep)) {
       const relativePath = toPosix(relative(designRoot, absolute));
-      if (relativePath === 'data/artifacts.yaml') {
-        return { kind: 'internal', href: '#/artifacts' };
+      // The schema files are the machine-readable truth — they are not
+      // pages of this app, but they are not broken links either.
+      if (absolute.startsWith(SCHEMA_ROOT + sep) || absolute === SCHEMA_ROOT) {
+        return { kind: 'file', title: relativePath };
+      }
+      // 目录也是可以指的地方——它不是一个页面，但也不是坏链接。
+      if (existsSync(absolute) && statSync(absolute).isDirectory()) {
+        return { kind: 'file', title: relativePath };
       }
       return { kind: 'dead', title: `链接指向工程文件：${relativePath}` };
     }
@@ -131,6 +140,9 @@ export function renderMarkdown(markdown, resolveLink) {
       }
       if (target.kind === 'internal') {
         return `<a href="${target.href}"${titleAttr}>${text}</a>`;
+      }
+      if (target.kind === 'file') {
+        return `<span class="link-file" title="${target.title ?? ''}">${text}</span>`;
       }
       return `<span class="link-dead" title="${target.title ?? ''}">${text}</span>`;
     },

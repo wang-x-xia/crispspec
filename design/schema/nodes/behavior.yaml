@@ -1,0 +1,98 @@
+# 行为域的节点类型
+#
+# 行为域讲的是"状态怎么变、多个接口怎么协调"——
+# 状态机、编排、事件反应、定时任务。
+
+nodes:
+  - type: process
+    name: Process
+    domain: behavior
+    id: { prefix: PROC, pattern: "PROC-\\d+" }
+    doc: behavior/process.md
+    purpose: 单实体状态机——状态集合、转换规则、守卫条件
+    fields:
+      - { name: id, type: string, constraint: "PROC-\\d+", desc: 唯一标识符 }
+      - { name: name, type: string, constraint: "PascalCase，≤ 80 字符", desc: "描述性——流程名称" }
+      - { name: description, type: string, constraint: "≤ 200 字符", desc: "描述性——一句话说明" }
+      - { name: type, type: enum, desc: 流程类型 }
+      - { name: target_field, type: string, constraint: "实体字段名（如 `status`）", desc: 状态字段 }
+      - { name: states, type: "list<State>", constraint: "≥ 2 个", desc: 状态集合 }
+      - { name: transitions, type: "list<Transition>", constraint: "≥ 1 条", desc: 合法转换规则 }
+      - { name: forbidden_transitions, type: "list<Forbidden>", desc: 显式禁止的转换 }
+    enums:
+      type:
+        STATE_MACHINE: 有限状态机——单一状态字段的线性 / 分支流转
+        DAG: 有向无环图——多步骤并行 / 汇聚流程
+        PIPELINE: 流水线——顺序执行的处理阶段
+    structs:
+      State:
+        desc: 状态机的一个状态
+        fields:
+          - { name: id, type: string, constraint: "状态标识（UPPER_SNAKE_CASE，如 `CREATED`）" }
+          - { name: type, type: enum, constraint: "`INITIAL` `NORMAL` `TERMINAL`" }
+
+      Transition:
+        desc: 一条合法转换
+        fields:
+          - { name: from, type: string, desc: 起始状态 ID }
+          - { name: to, type: string, desc: 目标状态 ID }
+          - { name: guard, type: Condition, desc: 守卫条件（可选，不满足则转换被拒绝） }
+          - { name: action_method, type: string, desc: 模块方法名（可选） }
+
+      Forbidden:
+        desc: 一条显式禁止的转换
+        fields:
+          - { name: from, type: string, desc: "起始状态 ID，`*` 表示任意" }
+          - { name: to, type: string, desc: "目标状态 ID，`*` 表示任意" }
+          - { name: reason, type: enum, constraint: "`TERMINAL_STATE` `BUSINESS_RULE` `COMPLIANCE` `DATA_INTEGRITY`" }
+
+  - type: orchestration
+    name: Orchestration
+    domain: behavior
+    id: { prefix: ORCH, pattern: "ORCH-\\d+" }
+    doc: behavior/orchestration.md
+    purpose: 跨模块 Interface 编排——分布式事务、多步协调
+    fields:
+      - { name: id, type: string, constraint: "ORCH-\\d+", desc: 唯一标识符 }
+      - { name: name, type: string, constraint: "PascalCase，≤ 80 字符", desc: "描述性——编排名称" }
+      - { name: description, type: string, constraint: "≤ 200 字符", desc: "描述性——一句话说明" }
+      - { name: steps, type: "list<Step>", constraint: "≥ 2 步", desc: 有序编排步骤 }
+      - { name: compensation, type: enum, desc: 补偿策略 }
+      - { name: max_retries, type: integer, constraint: "≥ 0", desc: 单步最大重试次数 }
+      - { name: global_timeout, type: duration, constraint: "如 `30s`、`5m`", desc: 整体超时 }
+    enums:
+      compensation:
+        BACKWARD: 逆序补偿——失败时按反向顺序依次调用已完成步骤的补偿接口
+        FORWARD_RETRY: 前向重试——失败时重试当前步骤（要求步骤幂等）
+    structs:
+      Step:
+        desc: 编排的一个步骤
+        fields:
+          - { name: order, type: integer, desc: 步骤序号（从 1 开始，相同序号表示可并行） }
+          - { name: timeout, type: duration, desc: "单步超时（如 `5s`、`10s`）" }
+
+  - type: reaction
+    name: Reaction
+    domain: behavior
+    id: { prefix: SUB, pattern: "SUB-\\d+" }
+    doc: behavior/reaction.md
+    purpose: 事件反应器——模块响应领域事件自动执行
+    fields:
+      - { name: id, type: string, constraint: "SUB-\\d+", desc: 唯一标识符 }
+      - { name: name, type: string, constraint: "PascalCase，≤ 80 字符", desc: "描述性——反应器名称" }
+      - { name: description, type: string, constraint: "≤ 200 字符", desc: "描述性——一句话说明" }
+      - { name: idempotent, type: boolean, desc: 处理是否幂等 }
+
+  - type: schedule
+    name: Schedule
+    domain: behavior
+    id: { prefix: SCH, pattern: "SCH-\\d+" }
+    doc: behavior/schedule.md
+    purpose: 定时任务——按 cron 或固定间隔周期执行
+    fields:
+      - { name: id, type: string, constraint: "SCH-\\d+", desc: 唯一标识符 }
+      - { name: name, type: string, constraint: "PascalCase，≤ 80 字符", desc: "描述性——任务名称" }
+      - { name: description, type: string, constraint: "≤ 200 字符", desc: "描述性——一句话说明" }
+      - { name: cron, type: string, constraint: "UNIX cron 表达式（如 `0 2 * * *`）", desc: 定时规则（与 `interval` 互斥） }
+      - { name: interval, type: duration, constraint: "如 `30m`、`6h`", desc: 固定间隔（与 `cron` 互斥） }
+      - { name: timezone, type: string, constraint: "IANA 时区（如 `Asia/Shanghai`）", desc: 执行时区（仅 `cron` 时需要） }

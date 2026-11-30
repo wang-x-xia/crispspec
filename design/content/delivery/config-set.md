@@ -6,50 +6,8 @@
 
 ---
 
-## 字段定义
+## 为什么配置要分层
 
-| 字段 | 类型 | 约束 | 说明 |
-|------|------|------|------|
-| `id` | string | `CSET-\d+` | 唯一标识符 |
-| `name` | string | ≤ 80 字符 | **描述性** — 配置集合名称 |
-| `description` | string | ≤ 200 字符 | **描述性** — 一句话说明 |
-| `scope` | enum | 见下方 | 作用范围 |
-
-### scope 枚举
-
-| 值 | 含义 |
-|----|------|
-| `ENVIRONMENT` | 环境级配置 |
-| `MODULE` | 模块级配置 |
-
-> 覆盖了哪些配置项、各自的值，暂时没有落点——那是实例级的引用，
-> 而引用现在统一由关系表表达（`OVERRIDES`）。
-
----
-
-## 格式
-
-```yaml
-id: "CSET-1"
-name: "Production Config"
-description: "生产环境配置集合"
-
-scope: ENVIRONMENT
-```
-
-```yaml
-id: "CSET-2"
-name: "OrderService Config"
-description: "订单服务模块配置"
-
-scope: MODULE
-```
-
----
-
-## 关联
-
-| 方向 | 边类型 | 目标制品 |
-|------|--------|---------|
-| 出 → | `APPLIES_TO` | [Module](../module/module.md) |
-| 出 → | `OVERRIDES` | [Configuration](configuration.md) |
+同一个配置项在开发、预发、生产上取值不同。
+Configuration 定义"这一项是什么"，Config Set 定义"这一组在这里取什么值"。
+覆盖关系是边（OVERRIDES），不是字段。

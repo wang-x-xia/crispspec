@@ -1,0 +1,148 @@
+# 验证域的节点类型
+#
+# 验证域讲的是"怎么证明这个制品是对的"——
+# 每一种测试制品都配对到一种被测制品：测什么，决定用什么测。
+
+nodes:
+  - type: acceptance-test
+    name: Acceptance Test
+    domain: verification
+    id: { prefix: AT, pattern: "AT-\\d+" }
+    doc: test/acceptance-test.md
+    purpose: 验证 Requirement 是否被满足
+    fields:
+      - { name: id, type: string, constraint: "AT-\\d+", desc: 唯一标识符 }
+      - { name: name, type: string, constraint: "≤ 80 字符", desc: "描述性——用例名称" }
+      - { name: description, type: string, constraint: "≤ 200 字符", desc: "描述性——一句话说明" }
+      - { name: scope, type: enum, desc: 测试范围 }
+      - { name: preconditions, type: "list<Condition>", desc: 前置条件 }
+      - { name: steps, type: "list<TestStep>", constraint: "≥ 1 步", desc: 有序执行步骤 }
+      - { name: expected_outcomes, type: "list<Assertion>", constraint: "≥ 1 条", desc: 最终预期结果 }
+    enums:
+      scope:
+        E2E: 端到端——从用户入口到最终副作用
+        CROSS_SERVICE: 跨服务——涉及多个模块协作
+        SINGLE_SERVICE: 单服务——在单一模块内验收
+    structs:
+      TestStep:
+        desc: 用例里的一个执行步骤
+        fields:
+          - { name: order, type: integer, desc: 步骤序号（从 1 开始） }
+          - { name: input, type: "list<TypedField>", desc: 输入参数（带测试值 `value`） }
+          - { name: checkpoint, type: Assertion, desc: 可选，步骤级断言 }
+
+  - type: scenario-test
+    name: Scenario Test
+    domain: verification
+    id: { prefix: ST, pattern: "ST-\\d+" }
+    doc: test/scenario-test.md
+    purpose: 验证 User Story 的场景覆盖
+    fields:
+      - { name: id, type: string, constraint: "ST-\\d+", desc: 唯一标识符 }
+      - { name: name, type: string, constraint: "≤ 80 字符", desc: "描述性——用例名称" }
+      - { name: description, type: string, constraint: "≤ 200 字符", desc: "描述性——一句话说明" }
+      - { name: criterion_index, type: integer, constraint: "≥ 0", desc: 对应 `acceptance_criteria` 的索引 }
+      - { name: tags, type: "list<enum>", desc: 分类标签 }
+      - { name: given, type: "list<Condition>", desc: 前置条件 }
+      - { name: then, type: "list<Assertion>", constraint: "≥ 1 条", desc: 预期结果 }
+    enums:
+      tags: [HAPPY_PATH, EDGE_CASE, ERROR_HANDLING, BOUNDARY, REGRESSION]
+
+  - type: contract-test
+    name: Contract Test
+    domain: verification
+    id: { prefix: CT, pattern: "CT-\\d+" }
+    doc: test/contract-test.md
+    purpose: 验证 Interface 的契约
+    fields:
+      - { name: id, type: string, constraint: "CT-\\d+", desc: 唯一标识符 }
+      - { name: name, type: string, constraint: "≤ 80 字符", desc: "描述性——用例名称" }
+      - { name: description, type: string, constraint: "≤ 200 字符", desc: "描述性——一句话说明" }
+      - { name: tags, type: "list<enum>", desc: 分类标签 }
+      - { name: request_input, type: "list<TypedField>", desc: 请求参数（带测试值 `value`） }
+      - { name: expected_status, type: integer, desc: 预期 HTTP 状态码 }
+      - { name: expected_response, type: "list<Assertion>", desc: 预期响应断言 }
+    enums:
+      tags: [HAPPY_PATH, INVALID_INPUT, AUTH_FAILURE, RATE_LIMIT, ERROR_CODE]
+
+  - type: transition-test
+    name: Transition Test
+    domain: verification
+    id: { prefix: TT, pattern: "TT-\\d+" }
+    doc: test/transition-test.md
+    purpose: 验证 Process 的状态转换
+    fields:
+      - { name: id, type: string, constraint: "TT-\\d+", desc: 唯一标识符 }
+      - { name: name, type: string, constraint: "≤ 80 字符", desc: "描述性——用例名称" }
+      - { name: description, type: string, constraint: "≤ 200 字符", desc: "描述性——一句话说明" }
+      - { name: test_type, type: enum, desc: 测试场景类型 }
+      - { name: initial_state, type: string, desc: 起始状态 }
+      - { name: guard_values, type: "list<Condition>", desc: 守卫条件的输入值 }
+      - { name: expected_state, type: "string | null", desc: "预期目标状态（`null` = 转换被拒绝）" }
+      - { name: expected_action_called, type: boolean, desc: 是否预期触发转换动作 }
+    enums:
+      test_type:
+        VALID_TRANSITION: 合法转换——守卫满足，状态应变更
+        GUARD_REJECTION: 守卫拦截——守卫不满足，转换应被拒绝
+        FORBIDDEN_TRANSITION: 禁止路径——显式禁止的转换应被阻断
+
+  - type: integration-test
+    name: Integration Test
+    domain: verification
+    id: { prefix: IT, pattern: "IT-\\d+" }
+    doc: test/integration-test.md
+    purpose: 验证 Module 之间的交互
+    fields:
+      - { name: id, type: string, constraint: "IT-\\d+", desc: 唯一标识符 }
+      - { name: name, type: string, constraint: "≤ 80 字符", desc: "描述性——用例名称" }
+      - { name: description, type: string, constraint: "≤ 200 字符", desc: "描述性——一句话说明" }
+      - { name: protocol, type: enum, constraint: "`gRPC` `HTTP` `EVENT` `SDK` `DB_SHARED`", desc: 通信协议 }
+      - { name: tags, type: "list<enum>", desc: 分类标签 }
+      - { name: request, type: "list<TypedField>", desc: 请求参数（带测试值 `value`） }
+      - { name: expected_response, type: "list<Assertion>", desc: 预期响应断言 }
+      - { name: failure_mode, type: enum, desc: 注入的故障模式 }
+      - { name: expected_fallback, type: enum, desc: 预期降级行为 }
+    enums:
+      tags: [HAPPY_PATH, TIMEOUT, ERROR, CIRCUIT_BREAK, FALLBACK]
+      failure_mode:
+        NONE: 正常路径，不注入故障
+        TIMEOUT: 模拟超时
+        ERROR_5XX: 模拟服务端错误
+        UNAVAILABLE: 模拟服务不可用
+        RATE_LIMITED: 模拟被限流
+      expected_fallback:
+        NONE: 正常路径，无降级
+        RETRY: 自动重试
+        CIRCUIT_BREAK: 触发熔断
+        DEGRADE: 降级为默认值
+        FAIL_FAST: 快速失败并返回错误
+
+  - type: benchmark
+    name: Benchmark
+    domain: verification
+    id: { prefix: BM, pattern: "BM-\\d+" }
+    doc: test/benchmark.md
+    purpose: 验证 Constraint 的指标是否达标
+    fields:
+      - { name: id, type: string, constraint: "BM-\\d+", desc: 唯一标识符 }
+      - { name: name, type: string, constraint: "≤ 80 字符", desc: "描述性——用例名称" }
+      - { name: description, type: string, constraint: "≤ 200 字符", desc: "描述性——一句话说明" }
+      - { name: environment, type: enum, desc: 测试环境 }
+      - { name: load_profile, type: LoadProfile, desc: 负载配置 }
+      - { name: operator, type: enum, desc: 比较运算符（应与 Constraint.operator 一致） }
+      - { name: threshold, type: number, desc: 阈值（应与 Constraint.threshold 一致） }
+      - { name: pass_criteria, type: enum, desc: 通过标准 }
+    enums:
+      environment: [DEV, STAGING, PRODUCTION]
+      pass_criteria:
+        ALL_SAMPLES: 所有采样值均满足阈值
+        P99: 第 99 百分位满足阈值
+        P95: 第 95 百分位满足阈值
+        AVERAGE: 平均值满足阈值
+    structs:
+      LoadProfile:
+        desc: 负载配置
+        fields:
+          - { name: concurrent_users, type: integer, desc: 并发用户数 }
+          - { name: duration_seconds, type: integer, desc: 持续时间（秒） }
+          - { name: ramp_up_seconds, type: integer, desc: 预热时间（秒） }

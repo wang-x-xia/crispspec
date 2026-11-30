@@ -1,0 +1,47 @@
+# 代码域的节点类型
+#
+# 代码域是逻辑制品到物理代码的落点——
+# 仓库在哪里、这段代码在仓库的哪个位置。
+
+nodes:
+  - type: repository
+    name: Repository
+    domain: code
+    id: { prefix: REPO, pattern: "REPO-\\d+" }
+    doc: code/repository.md
+    purpose: 代码仓库——URL、默认分支、语言栈
+    fields:
+      - { name: id, type: string, constraint: "REPO-\\d+", desc: 唯一标识符 }
+      - { name: name, type: string, constraint: "≤ 80 字符", desc: "描述性——仓库名称" }
+      - { name: description, type: string, constraint: "≤ 200 字符", desc: "描述性——一句话说明" }
+      - { name: url, type: string, constraint: URL, desc: "仓库地址（如 `https://github.com/org/repo`）" }
+      - { name: default_branch, type: string, desc: "默认分支（如 `main`、`master`）" }
+      - { name: language, type: enum, desc: 主要语言 }
+      - { name: visibility, type: enum, desc: 可见性 }
+    enums:
+      language:
+        PYTHON: Python
+        TYPESCRIPT: TypeScript / JavaScript
+        JAVA: Java / Kotlin
+        GO: Go
+        RUST: Rust
+        C_SHARP: C# / .NET
+        CPP: C / C++
+        SHELL: Shell 脚本
+        POLYGLOT: 多语言仓库
+      visibility:
+        PUBLIC: 公开仓库
+        PRIVATE: 私有仓库
+
+  - type: code-ref
+    name: Code Ref
+    domain: code
+    id: { prefix: CREF, pattern: "CREF-\\d+" }
+    doc: code/code-ref.md
+    purpose: 代码映射——制品到源码位置（仓库、文件路径、符号）的追溯引用
+    fields:
+      - { name: id, type: string, constraint: "CREF-\\d+", desc: 唯一标识符 }
+      - { name: name, type: string, constraint: "≤ 80 字符", desc: "描述性——引用名称" }
+      - { name: description, type: string, constraint: "≤ 200 字符", desc: "描述性——一句话说明" }
+      - { name: path, type: string, constraint: 相对仓库根目录的路径, desc: 源代码文件路径 }
+      - { name: symbol, type: string, desc: 导出符号名（类名 / 函数名 / 常量名） }

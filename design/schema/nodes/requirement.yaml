@@ -1,0 +1,85 @@
+# 需求域的节点类型
+#
+# 节点类型 = 图数据库里的一种"点"。
+# 每个节点类型对应一份说明文档（doc），文档讲的是它的来龙去脉；
+# 这里讲的是它的形状——字段、枚举、子结构。
+
+nodes:
+  - type: draft
+    name: Draft
+    domain: requirement
+    id: { prefix: DRAFT, pattern: "DRAFT-\\d+" }
+    doc: requirement/draft.md
+    purpose: 唯一的非结构化入口——未经任何加工的原始输入文本
+    fields:
+      - { name: id, type: string, constraint: "DRAFT-\\d+", desc: 唯一标识符 }
+      - { name: name, type: string, constraint: "≤ 80 字符", desc: "描述性——简短标题" }
+      - { name: description, type: string, constraint: 自由文本, desc: "描述性——原始自然语言输入" }
+      - { name: author, type: string, desc: 提交人（团队成员 ID） }
+      - { name: created_at, type: datetime, constraint: ISO 8601, desc: 创建时间 }
+      - { name: status, type: enum, desc: 生命周期状态 }
+    enums:
+      status:
+        PENDING: 等待消歧
+        DISAMBIGUATING: 正在消歧中
+        RESOLVED: 已转化为 Requirement
+        REJECTED: 被驳回（不可重复）
+
+  - type: requirement
+    name: Requirement
+    domain: requirement
+    id: { prefix: REQ, pattern: "REQ-\\d+" }
+    doc: requirement/requirement.md
+    purpose: 解析 Draft 得到的精确需求——由多个业务概念描述，向下拆分成多个用户故事
+    fields:
+      - { name: id, type: string, constraint: "REQ-\\d+", desc: 唯一标识符 }
+      - { name: name, type: string, constraint: "≤ 80 字符", desc: "描述性——简短标题" }
+      - { name: description, type: string, constraint: "≤ 200 字符", desc: "描述性——一句话摘要" }
+      - { name: sentence_type, type: enum, desc: 句子类型 }
+      - { name: done, type: boolean, desc: 是否完成 }
+    enums:
+      sentence_type:
+        GWT: Given-When-Then 模式
+        EARS: EARS 模式
+        SVO: 主谓宾模式
+        CUSTOM: 自定义模式
+
+  - type: user-story
+    name: User Story
+    domain: requirement
+    id: { prefix: US, pattern: "US-\\d+" }
+    doc: requirement/user-story.md
+    purpose: 需求在交互层面拆出的可操作步骤——每一步一个可独立验收的行为切片
+    fields:
+      - { name: id, type: string, constraint: "US-\\d+", desc: 唯一标识符 }
+      - { name: name, type: string, constraint: "≤ 80 字符", desc: "描述性——简短标题" }
+      - { name: description, type: string, constraint: "≤ 200 字符", desc: "描述性——一句话摘要" }
+      - { name: priority, type: enum, constraint: "`CRITICAL` `HIGH` `MEDIUM` `LOW`", desc: 优先级 }
+      - { name: status, type: enum, desc: 故事状态 }
+      - { name: story_points, type: integer, constraint: "Fibonacci：1, 2, 3, 5, 8, 13, 21", desc: 复杂度估算 }
+      - { name: acceptance_criteria, type: "list<Criterion>", constraint: "≥ 1 条", desc: 结构化验收条件 }
+    enums:
+      status:
+        BACKLOG: 待排期
+        READY: 已就绪（所有前置条件满足）
+        IN_PROGRESS: 开发中
+        DONE: 已完成
+        BLOCKED: 被阻塞
+    structs:
+      Criterion:
+        desc: 前置条件 / 预期结果
+        fields:
+          - { name: given, type: Condition, desc: 前置条件 }
+          - { name: then, type: Assertion, desc: 预期结果 }
+
+  - type: business-concept
+    name: Business Concept
+    domain: requirement
+    id: { prefix: BC, pattern: "BC-\\d+" }
+    doc: requirement/business-concept.md
+    purpose: 项目的字典——给每一个被提及的概念一个唯一定义
+    fields:
+      - { name: id, type: string, constraint: "BC-\\d+", desc: 唯一标识符 }
+      - { name: name, type: string, constraint: "≤ 80 字符", desc: "描述性——简短标题" }
+      - { name: description, type: string, constraint: 自由文本, desc: "描述性——一句话说明这个业务概念" }
+      - { name: defined, type: boolean, desc: 是否已完成消歧（未完成的概念可以被引用，但不可被映射） }

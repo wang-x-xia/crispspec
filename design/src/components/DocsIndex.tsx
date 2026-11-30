@@ -28,7 +28,7 @@ export function DocsIndex({ query }: { query: string }) {
       <section className="section">
         <h1>设计文档</h1>
         <p className="muted">
-          全部设计文档都在这里——愿景、体系概览、逐个制品的定义、访问控制子系统、自然语言结构化……
+          全部说明文档都在这里——愿景、体系概览、每个节点一篇的来龙去脉、访问控制子系统、自然语言结构化……
         </p>
         {groups.map(([group, list]) => (
           <div key={group} className="doc-group">
@@ -41,7 +41,7 @@ export function DocsIndex({ query }: { query: string }) {
                 <li key={doc.id}>
                   <a href={`#/doc/${doc.id}`}>{doc.title || doc.id}</a>
                   <span className="muted small">{doc.file}</span>
-                  {isArtifactDoc(doc) && <span className="chip">制品定义</span>}
+                  {isArtifactDoc(doc) && <span className="chip">制品说明</span>}
                 </li>
               ))}
             </ul>

@@ -1,0 +1,26 @@
+# 组织单元的节点类型
+#
+# Module 不是域，而是跨域的组织容器——类似文件夹。
+# 它把属于同一个服务边界的制品收在一起。
+
+nodes:
+  - type: module
+    name: Module
+    domain: organization
+    id: { prefix: MOD, pattern: "MOD-\\d+" }
+    doc: module/module.md
+    purpose: 组织容器——按服务边界将制品分组、声明依赖、映射源码
+    fields:
+      - { name: id, type: string, constraint: "MOD-\\d+", desc: 唯一标识符 }
+      - { name: name, type: string, constraint: "PascalCase，≤ 80 字符", desc: "描述性——服务 / 模块名称" }
+      - { name: description, type: string, constraint: "≤ 200 字符", desc: "描述性——一句话职责说明" }
+      - { name: type, type: enum, desc: 模块类型 }
+      - { name: version, type: string, constraint: "semver（如 `2.1.0`）", desc: 当前版本 }
+      - { name: owner, type: string, desc: 负责人（团队 / 人员 ID） }
+      - { name: used, type: boolean, constraint: "默认 `true`", desc: 是否在使用 }
+      - { name: deprecated, type: boolean, constraint: "默认 `false`", desc: 是否已废弃 }
+    enums:
+      type:
+        CLI: 命令行模块
+        INTERNAL_LIB: 内部功能模块
+        EXTERNAL_LIB: 外部功能模块

@@ -18,7 +18,9 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          # Node 24：测试会直接读取 src/mainline/plan.ts（主线是代码，不是配置），
+          # 靠的是 Node 原生的类型擦除。
+          node-version: 24
           cache: npm
           cache-dependency-path: design/package-lock.json
 
