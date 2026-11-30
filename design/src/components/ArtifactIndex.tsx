@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import * as ToggleGroup from '@radix-ui/react-toggle-group';
 
 import { artifacts, domains, phaseById } from '../data';
 
@@ -41,26 +42,24 @@ export function ArtifactIndex({ query }: { query: string }) {
               {filtered.length} / {artifacts.length} 种制品。点开任意一种，看它的字段、枚举、关系与完整说明。
             </p>
           </div>
-          <div className="filter-chips">
-            <button
-              type="button"
-              className={`chip${domain === 'all' ? ' active' : ''}`}
-              onClick={() => setDomain('all')}
-            >
+          <ToggleGroup.Root
+            type="single"
+            className="filter-chips"
+            value={domain}
+            onValueChange={(value) => {
+              if (value) setDomain(value);
+            }}
+          >
+            <ToggleGroup.Item className="chip" value="all">
               全部
-            </button>
+            </ToggleGroup.Item>
             {domains.map((item) => (
-              <button
-                key={item.key}
-                type="button"
-                className={`chip${domain === item.key ? ' active' : ''}`}
-                onClick={() => setDomain(item.key)}
-              >
+              <ToggleGroup.Item key={item.key} className="chip" value={item.key}>
                 <span className="swatch" style={{ background: item.color }} />
                 {item.label}
-              </button>
+              </ToggleGroup.Item>
             ))}
-          </div>
+          </ToggleGroup.Root>
         </div>
 
         {grouped.map(([key, list]) => {

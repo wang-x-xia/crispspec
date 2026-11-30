@@ -5,9 +5,28 @@
  * edges reference their endpoints.  The React layer renders the model
  * and pushes the positions into the DOM, so the simulation never goes
  * through React's render cycle.
+ *
+ * The physics is d3-force — repulsion, springs and collision are not
+ * written by hand here.  The two deterministic layouts (clustered by
+ * domain, arranged in a circle) are expressed as target positions that
+ * a force pulls the nodes towards, so switching layouts is an animated
+ * transition rather than a jump.
  */
 
+import {
+  forceCollide,
+  forceLink,
+  forceManyBody,
+  forceSimulation,
+  forceX,
+  forceY,
+  type Simulation,
+} from 'd3-force';
+
 import type { Artifact, Edge } from '../types';
+
+/** How the nodes are arranged. */
+export type LayoutMode = 'force' | 'domain' | 'radial';
 
 export interface SimNode {
   /** 节点类型键。 */
@@ -50,12 +69,38 @@ export interface GraphModel {
   size: { width: number; height: number };
 }
 
-/** Force layout constants. */
-const REPULSION = 52000;
-const SPRING = 0.03;
-const REST = 210;
-const DAMP = 0.85;
-const MAXV = 24;
+/** 力导向的参数。 */
+const REST = 210; // 边的静止长度
+const SPRING = 0.06; // 边的强度（d3 按两端度数分摊，故比"全给两端"小）
+const CHARGE = -1500; // 斥力——d3 的 manyBody 是 1/d 律
+const DAMP = 0.85; // 速度衰减：每步保留 85%
+const ALPHA_DECAY = 0.03;
+const ALPHA_MIN = 0.005;
+/** 确定型布局把节点拉向目标位置的力度。 */
+
+/** 目标位置（域聚类与同心圆）。 */
+type Point = { x: number; y: number };
+
+/**
+ * A force that pulls every node towards a fixed target.
+ *
+ * The two deterministic layouts are not physics — they are a drawing.
+ * So the nodes travel straight to their places instead of oscillating
+ * around them, and switching layouts reads as a transition.
+ */
+function pullForce(model: GraphModel, targets: Map<string, Point>) {
+  return (alpha: number) => {
+    for (const node of model.nodes) {
+      if (node.fx !== null || node.fy !== null) continue; // 用户拖过的节点留在原处
+      const target = targets.get(node.id);
+      if (!target) continue;
+      node.x += (target.x - node.x) * alpha * 0.8;
+      node.y += (target.y - node.y) * alpha * 0.8;
+      node.vx = 0;
+      node.vy = 0;
+    }
+  };
+}
 
 /** Build the simulation model of the artifact graph. */
 export function buildGraph(artifacts: Artifact[], edges: Edge[]): GraphModel {
@@ -140,69 +185,8 @@ export function seedPositions(model: GraphModel, width: number, height: number):
   });
 }
 
-/** One step of the force simulation. */
-export function stepForce(model: GraphModel, alpha: number, width: number, height: number): void {
-  const { nodes, edges } = model;
-  for (let i = 0; i < nodes.length; i += 1) {
-    for (let j = i + 1; j < nodes.length; j += 1) {
-      const first = nodes[i];
-      const second = nodes[j];
-      let dx = second.x - first.x;
-      let dy = second.y - first.y;
-      let squared = dx * dx + dy * dy;
-      if (squared < 1) {
-        dx = Math.random() - 0.5;
-        dy = Math.random() - 0.5;
-        squared = 1;
-      }
-      const distance = Math.sqrt(squared);
-      const force = (REPULSION / squared) * alpha;
-      const ux = dx / distance;
-      const uy = dy / distance;
-      first.vx -= ux * force;
-      first.vy -= uy * force;
-      second.vx += ux * force;
-      second.vy += uy * force;
-    }
-  }
-
-  for (const edge of edges) {
-    const dx = edge.target.x - edge.source.x;
-    const dy = edge.target.y - edge.source.y;
-    const distance = Math.max(0.01, Math.sqrt(dx * dx + dy * dy));
-    const force = (distance - REST) * SPRING * alpha;
-    const ux = dx / distance;
-    const uy = dy / distance;
-    edge.source.vx += ux * force;
-    edge.source.vy += uy * force;
-    edge.target.vx -= ux * force;
-    edge.target.vy -= uy * force;
-  }
-
-  for (const node of nodes) {
-    node.vx += (width / 2 - node.x) * 0.006 * alpha;
-    node.vy += (height / 2 - node.y) * 0.006 * alpha;
-  }
-
-  for (const node of nodes) {
-    if (node.fx !== null && node.fy !== null) {
-      node.x = node.fx;
-      node.y = node.fy;
-      node.vx = 0;
-      node.vy = 0;
-      continue;
-    }
-    node.vx *= DAMP;
-    node.vy *= DAMP;
-    node.vx = Math.max(-MAXV, Math.min(MAXV, node.vx));
-    node.vy = Math.max(-MAXV, Math.min(MAXV, node.vy));
-    node.x += node.vx;
-    node.y += node.vy;
-  }
-}
-
-/** Cluster the nodes by domain. */
-export function layoutDomain(model: GraphModel, width: number, height: number): void {
+/** Where each node goes when the graph is clustered by domain. */
+export function domainTargets(model: GraphModel, width: number, height: number): Map<string, Point> {
   const groups = new Map<string, SimNode[]>();
   for (const node of model.nodes) {
     const list = groups.get(node.domain) ?? [];
@@ -213,37 +197,102 @@ export function layoutDomain(model: GraphModel, width: number, height: number): 
   const centerX = width / 2;
   const centerY = height / 2;
   const ring = Math.min(width, height) * 0.33;
+  const inner = Math.min(width, height) * 0.13;
+  const targets = new Map<string, Point>();
   keys.forEach((key, groupIndex) => {
     const angle = (groupIndex / keys.length) * Math.PI * 2 - Math.PI / 2;
     const groupX = centerX + Math.cos(angle) * ring;
     const groupY = centerY + Math.sin(angle) * ring;
     const list = groups.get(key) ?? [];
-    const inner = Math.min(width, height) * 0.13;
     list.forEach((node, index) => {
-      if (node.fx !== null) return;
       const nodeAngle = (index / Math.max(1, list.length)) * Math.PI * 2;
-      node.x = groupX + Math.cos(nodeAngle) * inner;
-      node.y = groupY + Math.sin(nodeAngle) * inner;
-      node.vx = 0;
-      node.vy = 0;
+      targets.set(node.id, {
+        x: groupX + Math.cos(nodeAngle) * inner,
+        y: groupY + Math.sin(nodeAngle) * inner,
+      });
     });
   });
+  return targets;
 }
 
-/** Place the nodes on a circle. */
-export function layoutRadial(model: GraphModel, width: number, height: number): void {
+/** Where each node goes when the graph is arranged in a circle. */
+export function radialTargets(model: GraphModel, width: number, height: number): Map<string, Point> {
   const centerX = width / 2;
   const centerY = height / 2;
   const ring = Math.min(width, height) * 0.38;
   const count = model.nodes.length;
+  const targets = new Map<string, Point>();
   model.nodes.forEach((node, index) => {
-    if (node.fx !== null) return;
     const angle = (index / Math.max(1, count)) * Math.PI * 2;
-    node.x = centerX + Math.cos(angle) * ring;
-    node.y = centerY + Math.sin(angle) * ring;
-    node.vx = 0;
-    node.vy = 0;
+    targets.set(node.id, {
+      x: centerX + Math.cos(angle) * ring,
+      y: centerY + Math.sin(angle) * ring,
+    });
   });
+  return targets;
+}
+
+/**
+ * Create the simulation for one layout.
+ *
+ * The force-directed layout is d3-force proper.  The two deterministic
+ * layouts pull every node towards a fixed target — the same engine,
+ * just a different set of forces.
+ */
+export function createSimulation(
+  model: GraphModel,
+  mode: LayoutMode,
+  width: number,
+  height: number,
+): Simulation<SimNode, SimEdge> {
+  const simulation = forceSimulation<SimNode>(model.nodes)
+    .velocityDecay(DAMP)
+    .alphaDecay(ALPHA_DECAY)
+    .alphaMin(ALPHA_MIN);
+
+  if (mode === 'force') {
+    simulation
+      .force(
+        'link',
+        forceLink<SimNode, SimEdge>(model.edges)
+          .id((node) => node.id)
+          .distance(REST)
+          .strength(SPRING),
+      )
+      .force('charge', forceManyBody<SimNode>().strength(CHARGE))
+      .force('collide', forceCollide<SimNode>().radius((node) => node.radius + 6))
+      .force('x', forceX<SimNode>(width / 2).strength(0.01))
+      .force('y', forceY<SimNode>(height / 2).strength(0.01));
+  } else {
+    const targets = mode === 'domain' ? domainTargets(model, width, height) : radialTargets(model, width, height);
+    simulation.force('pull', pullForce(model, targets));
+  }
+
+  return simulation;
+}
+
+/**
+ * Re-aim the size-dependent forces after a resize.
+ *
+ * The layout itself is not restarted — the graph keeps its shape and
+ * only re-balances.
+ */
+export function resizeSimulation(
+  simulation: Simulation<SimNode, SimEdge>,
+  model: GraphModel,
+  mode: LayoutMode,
+  width: number,
+  height: number,
+): void {
+  if (mode === 'force') {
+    simulation
+      .force('x', forceX<SimNode>(width / 2).strength(0.01))
+      .force('y', forceY<SimNode>(height / 2).strength(0.01));
+  } else {
+    const targets = mode === 'domain' ? domainTargets(model, width, height) : radialTargets(model, width, height);
+    simulation.force('pull', pullForce(model, targets));
+  }
+  simulation.alpha(Math.max(simulation.alpha(), 0.3)).restart();
 }
 
 /** The path of an edge in the schema view. */
@@ -277,5 +326,3 @@ export function edgeGeometry(edge: SimEdge): { d: string; mx: number; my: number
   const cy = (sy + ty) / 2 + ux * curve;
   return { d: `M ${sx} ${sy} Q ${cx} ${cy} ${tx} ${ty}`, mx: cx, my: cy };
 }
-
-/** The path of an edge in the schema view. */

@@ -61,6 +61,18 @@ export function routeToHash(route: Route): string {
   }
 }
 
+/** The top-level view a route belongs to — the tab that lights up. */
+export function activePath(route: Route): string {
+  if (route.name === 'artifact') return 'artifacts';
+  if (route.name === 'doc') return 'docs';
+  return route.name;
+}
+
+/** The hash of a top-level view. */
+export function pathToHash(path: string): string {
+  return path ? `#/${path}` : '#/';
+}
+
 /** Subscribe to hash changes. */
 export function useRoute(): Route {
   const [route, setRoute] = useState<Route>(() => parseRoute(window.location.hash));

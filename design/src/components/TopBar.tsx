@@ -1,5 +1,9 @@
+import { CubeIcon, MagnifyingGlassIcon, MoonIcon, SunIcon } from '@radix-ui/react-icons';
+import * as Tabs from '@radix-ui/react-tabs';
+import * as Tooltip from '@radix-ui/react-tooltip';
+
 import { stats } from '../data';
-import { ROUTES, type Route } from '../router';
+import { ROUTES, activePath, pathToHash, type Route } from '../router';
 import { useTheme } from '../theme';
 
 interface TopBarProps {
@@ -11,17 +15,14 @@ interface TopBarProps {
 /** The header of the application. */
 export function TopBar({ route, query, onQuery }: TopBarProps) {
   const { theme, toggle } = useTheme();
-
-  const active = (name: string) => {
-    if (name === 'artifacts') return route.name === 'artifacts' || route.name === 'artifact';
-    if (name === 'docs') return route.name === 'docs' || route.name === 'doc';
-    return route.name === name;
-  };
+  const active = activePath(route);
 
   return (
     <header className="topbar">
       <a className="brand" href="#/">
-        <span className="logo">◆</span>
+        <span className="logo">
+          <CubeIcon />
+        </span>
         <span className="brand-text">
           <strong>CrispSpec</strong>
           <span className="subtitle">
@@ -30,17 +31,24 @@ export function TopBar({ route, query, onQuery }: TopBarProps) {
         </span>
       </a>
 
-      <nav className="views" aria-label="视图">
-        {ROUTES.map((item) => (
-          <a key={item.path} className={`view-tab${active(item.path) ? ' active' : ''}`} href={`#/${item.path}`}>
-            {item.label}
-          </a>
-        ))}
-      </nav>
+      <Tabs.Root asChild value={active} onValueChange={(value) => navigateTo(value)}>
+        <nav className="views" aria-label="视图">
+          <Tabs.List className="views-list">
+            {ROUTES.map((item) => {
+              const path = item.path || 'overview';
+              return (
+                <Tabs.Trigger key={path} className="view-tab" value={path} asChild>
+                  <a href={pathToHash(item.path)}>{item.label}</a>
+                </Tabs.Trigger>
+              );
+            })}
+          </Tabs.List>
+        </nav>
+      </Tabs.Root>
 
       <div className="tools">
         <div className="search-wrap">
-          <span className="search-icon">⌕</span>
+          <MagnifyingGlassIcon className="search-icon" />
           <input
             id="search"
             type="search"
@@ -51,10 +59,25 @@ export function TopBar({ route, query, onQuery }: TopBarProps) {
             spellCheck={false}
           />
         </div>
-        <button type="button" className="icon-btn" onClick={toggle} title="切换明暗主题">
-          {theme === 'dark' ? '◐' : '◑'}
-        </button>
+        <Tooltip.Root>
+          <Tooltip.Trigger asChild>
+            <button type="button" className="icon-btn" onClick={toggle} aria-label="切换明暗主题">
+              {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
+            </button>
+          </Tooltip.Trigger>
+          <Tooltip.Portal>
+            <Tooltip.Content className="tooltip" sideOffset={6}>
+              {theme === 'dark' ? '切到浅色主题' : '切到深色主题'}
+              <Tooltip.Arrow className="tooltip-arrow" />
+            </Tooltip.Content>
+          </Tooltip.Portal>
+        </Tooltip.Root>
       </div>
     </header>
   );
+}
+
+/** Jump to one of the top-level views. */
+function navigateTo(path: string): void {
+  window.location.hash = pathToHash(path === 'overview' ? '' : path);
 }

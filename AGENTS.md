@@ -48,7 +48,7 @@ npm run lint      # ESLint
 
 ---
 
-## 四条约定
+## 五条约定
 
 ### 1. design 是一套图数据库的 schema
 
@@ -99,6 +99,43 @@ schema/
 未来的自由度会比较高，配置文件的表达力不够用。
 **但组件要保留可读性**——这是推荐，不是硬性要求。
 
+### 5. 前端只用成熟组件，不自己造轮子
+
+交互控件一律用 **Radix UI**（`@radix-ui/react-*`），
+图标一律用 **`@radix-ui/react-icons`**，
+图的布局与交互一律用 **d3**（`d3-force` / `d3-zoom` / `d3-drag`）。
+
+| 要做什么 | 用什么 |
+|---|---|
+| 标签页 | `@radix-ui/react-tabs` |
+| 分段筛选 | `@radix-ui/react-toggle-group` |
+| 勾选框 | `@radix-ui/react-checkbox` |
+| 开关 | `@radix-ui/react-switch` |
+| 下拉选择 | `@radix-ui/react-select` |
+| 提示气泡 | `@radix-ui/react-tooltip` |
+| 图标 | `@radix-ui/react-icons` |
+| 图的布局 | `d3-force` |
+| 平移、缩放、拖拽 | `d3-zoom`、`d3-drag` |
+| 组合类名 | `clsx` |
+
+**不许拿 Unicode 字形当图标**（`◆` `⌕` `◐` `◑` 这类）——
+它们跨平台字形不一致、不能跟随主题色、读屏软件也读不出来。
+要图标就去 `@radix-ui/react-icons` 里挑。
+
+**不自己写力导向，也不自己算缩放矩阵**——
+`design/src/graph/layout.ts` 用 `d3-force`，
+`design/src/components/GraphCanvas.tsx` 用 `d3-zoom` 与 `d3-drag`。
+
+**`className` 用 `clsx` 组合**，不写模板字符串拼接：
+
+```tsx
+// 不要
+className={`phase-row${selected ? ' active' : ''}`}
+// 要
+className={clsx('phase-row', selected && 'active')}
+```
+
+
 ---
 
 ## 改动的规矩
@@ -130,8 +167,9 @@ schema/
 
 - 视图组件在 `design/src/components/`
 - 主线组件在 `design/src/mainline/`
-- 布局算法（力导向、域聚类）在 `design/src/graph/layout.ts`
+- 布局算法（力导向、域聚类）在 `design/src/graph/layout.ts`——用 `d3-force`
 - 路由在 `design/src/router.ts`
+- 控件用 Radix UI，图标用 `@radix-ui/react-icons`（见「约定 5」）
 - 数据是 `design/src/generated/content.json` 的类型化外壳（`design/src/data.ts`），
   **由构建脚本生成，不要手改**
 

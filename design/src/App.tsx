@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import * as Tooltip from '@radix-ui/react-tooltip';
 
 import { ArtifactIndex } from './components/ArtifactIndex';
 import { ArtifactPage } from './components/ArtifactPage';
@@ -14,9 +15,11 @@ import { ThemeProvider } from './theme-provider';
 /** The application shell. */
 export function App() {
   return (
-    <ThemeProvider>
-      <Shell />
-    </ThemeProvider>
+    <Tooltip.Provider delayDuration={300} skipDelayDuration={200}>
+      <ThemeProvider>
+        <Shell />
+      </ThemeProvider>
+    </Tooltip.Provider>
   );
 }
 
