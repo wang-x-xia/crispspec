@@ -4,7 +4,7 @@
 
 定义系统中的参与者角色——谁、满足什么条件、拥有哪些权限。Role 将 Requirement 和 User Story 中的"执行主体"从内联枚举（`USER` / `ADMIN` / `SYSTEM`）提升为独立制品，使角色的识别条件、权限集合和继承关系均可追溯。
 
-本域遵循 NIST RBAC 模型（含角色继承），模型设计见 [RBAC — 访问控制子系统](../access/concepts.md)。
+本域遵循 NIST RBAC 模型（含角色继承），模型设计见 [访问控制域](../domains/access.md)。
 
 ---
 

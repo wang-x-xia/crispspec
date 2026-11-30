@@ -71,6 +71,8 @@ export function createLinkResolver({ docId, docs, contentRoot = CONTENT_ROOT, de
   return function resolveLink(href) {
     if (!href) return { kind: 'dead', title: '空链接' };
     if (/^(https?:|mailto:|tel:|data:)/i.test(href)) return { kind: 'external' };
+    // 应用内的路由（#/domains、#/doc/xxx）——原样保留。
+    if (href.startsWith('#/')) return { kind: 'internal', href };
 
     const hashIndex = href.indexOf('#');
     const rawPath = hashIndex >= 0 ? href.slice(0, hashIndex) : href;
@@ -96,6 +98,10 @@ export function createLinkResolver({ docId, docs, contentRoot = CONTENT_ROOT, de
           return { kind: 'internal', href: `#/doc/${targetId}${anchor}` };
         }
         return { kind: 'dead', title: `文档不存在：${relativePath}` };
+      }
+      // 目录也是可以指的地方——它不是一个页面，但也不是坏链接。
+      if (existsSync(absolute) && statSync(absolute).isDirectory()) {
+        return { kind: 'file', title: relativePath };
       }
       return { kind: 'dead', title: `链接指向目录：${relativePath}` };
     }

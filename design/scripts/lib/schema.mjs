@@ -194,6 +194,7 @@ export function loadSchema() {
     label: value?.label ?? key,
     question: value?.question ?? '',
     color: value?.color ?? '#64748b',
+    doc: value?.doc === undefined ? '' : String(value.doc),
   }));
 
   const sharedTypes = Object.entries(system.types ?? {}).map(([name, value]) => ({
@@ -239,6 +240,12 @@ export function loadSchema() {
   // ── Consistency ────────────────────────────────────────────────────
   const domainKeys = new Set(domains.map((domain) => domain.key));
   const sharedTypeNames = new Set(sharedTypes.map((type) => type.name));
+
+  for (const domain of domains) {
+    if (!domain.doc) {
+      fail(`域 ${domain.key} 缺少说明文档（doc）`);
+    }
+  }
 
   for (const node of nodes) {
     if (!domainKeys.has(node.domain)) {

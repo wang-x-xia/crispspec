@@ -23,6 +23,7 @@ import {
   type Simulation,
 } from 'd3-force';
 
+import { edgePath } from './geometry';
 import type { Artifact, Edge } from '../types';
 
 /** How the nodes are arranged. */
@@ -297,32 +298,5 @@ export function resizeSimulation(
 
 /** The path of an edge in the schema view. */
 export function edgeGeometry(edge: SimEdge): { d: string; mx: number; my: number } {
-  const source = edge.source;
-  const target = edge.target;
-  if (source === target) {
-    const radius = source.radius + 14;
-    return {
-      d:
-        `M ${source.x - radius * 0.4} ${source.y - radius} ` +
-        `C ${source.x - radius * 2.4} ${source.y - radius * 3.2}, ` +
-        `${source.x + radius * 2.4} ${source.y - radius * 3.2}, ` +
-        `${source.x + radius * 0.4} ${source.y - radius}`,
-      mx: source.x,
-      my: source.y - radius * 2.1,
-    };
-  }
-  const dx = target.x - source.x;
-  const dy = target.y - source.y;
-  const distance = Math.max(0.01, Math.sqrt(dx * dx + dy * dy));
-  const ux = dx / distance;
-  const uy = dy / distance;
-  const sx = source.x + ux * (source.radius + 1);
-  const sy = source.y + uy * (source.radius + 1);
-  const tx = target.x - ux * (target.radius + 7);
-  const ty = target.y - uy * (target.radius + 7);
-  const spread = edge.siblings > 1 ? edge.slot - (edge.siblings - 1) / 2 : 0;
-  const curve = Math.min(52, distance * 0.11) * (1 + spread * 0.55);
-  const cx = (sx + tx) / 2 - uy * curve;
-  const cy = (sy + ty) / 2 + ux * curve;
-  return { d: `M ${sx} ${sy} Q ${cx} ${cy} ${tx} ${ty}`, mx: cx, my: cy };
+  return edgePath(edge.source, edge.target, edge.slot, edge.siblings);
 }

@@ -9,6 +9,7 @@ import { useEffect, useState } from 'react';
 export type Route =
   | { name: 'overview' }
   | { name: 'graph' }
+  | { name: 'domains' }
   | { name: 'mainline' }
   | { name: 'artifacts' }
   | { name: 'artifact'; type: string }
@@ -18,6 +19,7 @@ export type Route =
 export const ROUTES = [
   { path: '', label: '概览' },
   { path: 'graph', label: '体系图' },
+  { path: 'domains', label: '域关系' },
   { path: 'mainline', label: '开发主线' },
   { path: 'artifacts', label: '制品' },
   { path: 'docs', label: '文档' },
@@ -30,6 +32,8 @@ export function parseRoute(hash: string): Route {
   switch (head) {
     case 'graph':
       return { name: 'graph' };
+    case 'domains':
+      return { name: 'domains' };
     case 'mainline':
       return { name: 'mainline' };
     case 'artifacts':

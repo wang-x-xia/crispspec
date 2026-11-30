@@ -1,6 +1,15 @@
 import { useMemo } from 'react';
 
-import { docs, docGroupLabel, isArtifactDoc } from '../data';
+import { docs, docGroupLabel, isArtifactDoc, isDomainDoc } from '../data';
+
+/** 分组的顺序——总览与域说明在前，其余按标签排。 */
+const GROUP_ORDER = ['overview', 'domains'];
+
+/** 一个分组排第几。 */
+function groupRank(group: string): number {
+  const index = GROUP_ORDER.indexOf(group);
+  return index >= 0 ? index : GROUP_ORDER.length;
+}
 
 /** The index of every design document. */
 export function DocsIndex({ query }: { query: string }) {
@@ -20,7 +29,9 @@ export function DocsIndex({ query }: { query: string }) {
       list.push(doc);
       map.set(doc.group, list);
     }
-    return [...map.entries()];
+    return [...map.entries()].sort(
+      ([a], [b]) => groupRank(a) - groupRank(b) || docGroupLabel(a).localeCompare(docGroupLabel(b)),
+    );
   }, [query]);
 
   return (
@@ -28,7 +39,7 @@ export function DocsIndex({ query }: { query: string }) {
       <section className="section">
         <h1>设计文档</h1>
         <p className="muted">
-          全部说明文档都在这里——愿景、体系概览、每个节点一篇的来龙去脉、访问控制子系统、自然语言结构化……
+          全部说明文档都在这里——愿景、体系概览、每个域一篇的域说明、每个节点一篇的来龙去脉、自然语言结构化……
         </p>
         {groups.map(([group, list]) => (
           <div key={group} className="doc-group">
@@ -42,6 +53,7 @@ export function DocsIndex({ query }: { query: string }) {
                   <a href={`#/doc/${doc.id}`}>{doc.title || doc.id}</a>
                   <span className="muted small">{doc.file}</span>
                   {isArtifactDoc(doc) && <span className="chip">制品说明</span>}
+                  {isDomainDoc(doc) && <span className="chip">域说明</span>}
                 </li>
               ))}
             </ul>

@@ -86,6 +86,9 @@
 
 > **Module** 不是一个域，而是组织单元——类似文件夹，将契约域、行为域、代码域和故障域的节点按服务边界分组。由于模块会随项目演进经历拆分与合并，Module 与 Repository 之间存在 M:N 映射——同一 Module 的代码可能散布在多个 Repository 中，同一 Repository 也可能包含多个 Module 的代码。所有非需求、非治理的制品都通过 `CONTAINS` 边归属于某个 Module。
 
+每个域为什么这样切、边界在哪，写在 [`content/domains/`](../content/domains/) 的域说明里；
+域与域之间的完整关系见[域关系图](#/domains)——它由制品级的关系边按两端所属的域聚合而来。
+
 制品类型清单在 [`schema/nodes/`](../schema/nodes/)（一个域一份文件），
 每种制品的字段、枚举与子结构都在那里；每种制品的来历在
 [`content/`](../content/) 里同名的那份文档。

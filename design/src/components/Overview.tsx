@@ -23,6 +23,9 @@ export function Overview() {
           <a className="button primary" href="#/graph">
             打开体系图
           </a>
+          <a className="button" href="#/domains">
+            查看域关系
+          </a>
           <a className="button" href="#/mainline">
             查看开发主线
           </a>
@@ -35,7 +38,8 @@ export function Overview() {
       <section className="section">
         <h2>域模型</h2>
         <p className="muted">
-          制品按关注点划分为 11 个域。域是横向的切分，主线是纵向的推进——两者正交。
+          制品按关注点划分为 {domains.length} 个域。域是横向的切分，主线是纵向的推进——两者正交。
+          每个域都有一份说明文档，讲它为什么这样切、边界在哪。
         </p>
         <div className="domain-grid">
           {domains.map((domain) => {
@@ -44,7 +48,7 @@ export function Overview() {
               <article key={domain.key} className="domain-card" style={{ ['--domain' as string]: domain.color }}>
                 <h3>
                   <span className="swatch" style={{ background: domain.color }} />
-                  {domain.label}
+                  <a href={`#/doc/${domain.doc}`}>{domain.label}</a>
                   <span className="count">{count}</span>
                 </h3>
                 <p>{domain.question}</p>
@@ -52,6 +56,9 @@ export function Overview() {
             );
           })}
         </div>
+        <p className="muted small">
+          域与域之间的关系见<a href="#/domains">域关系图</a>——每条边都是制品级的关系边按两端所属的域聚合出来的。
+        </p>
       </section>
 
       <section className="section">
