@@ -73,6 +73,27 @@ content/**/*.md   ┘
 
 `npm test` 会再查一遍同样的事，并额外检查主线与 schema 是否对得上。
 
+## 前端用的库
+
+前端不自己造轮子：控件用成熟的无样式组件库，图标用图标集，图的布局与交互用 d3。
+
+| 库 | 干什么 |
+|---|---|
+| `@radix-ui/react-tabs` | 顶栏的视图切换 |
+| `@radix-ui/react-toggle-group` | 制品清单的域筛选 |
+| `@radix-ui/react-checkbox` | 体系图侧栏的域/关系筛选 |
+| `@radix-ui/react-switch` | 体系图侧栏的开关 |
+| `@radix-ui/react-select` | 体系图侧栏的布局算法 |
+| `@radix-ui/react-tooltip` | 图标按钮的说明 |
+| `@radix-ui/react-icons` | 全部图标（**不用 Unicode 字形当图标**） |
+| `d3-force` | 体系的力导向布局（`src/graph/layout.ts`） |
+| `d3-zoom` / `d3-drag` | 体系图的平移、缩放、拖拽（`src/components/GraphCanvas.tsx`） |
+| `clsx` | 组合 `className` |
+| `marked` | 构建时把 Markdown 渲染成 HTML |
+| `mermaid` | 文档里的图 |
+
+样式是手写的 CSS（`src/styles.css`），但控件的行为、键盘操作与可访问性交给 Radix。
+
 ## 前端的五个视图
 
 | 视图 | 路由 | 内容 |

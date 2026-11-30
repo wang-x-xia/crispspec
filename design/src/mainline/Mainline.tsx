@@ -1,3 +1,5 @@
+import clsx from 'clsx';
+
 import { artifactById, domainColor } from '../data';
 import { LATERAL_PHASES, MAINLINE_PHASES } from './plan';
 import type { Handoff, Phase } from '../types';
@@ -73,7 +75,7 @@ function PhaseBlock({
 }) {
   return (
     <article
-      className={`phase-block${phase.lateral ? ' lateral' : ''}${selected ? ' selected' : ''}`}
+      className={clsx('phase-block', phase.lateral && 'lateral', selected && 'selected')}
       onClick={() => onSelectPhase(selected ? null : phase.id)}
     >
       <header className="phase-head">

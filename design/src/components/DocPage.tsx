@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import clsx from 'clsx';
 
 import { docById, docGroupLabel } from '../data';
 import { useAnchor } from '../router';
@@ -46,7 +47,7 @@ export function DocPage({ id, anchor }: { id: string; anchor?: string }) {
             <h2>目录</h2>
             <ul>
               {outline.map((heading) => (
-                <li key={heading.slug} className={`level-${heading.level}`}>
+                <li key={heading.slug} className={clsx(`level-${heading.level}`)}>
                   <a href={`#/doc/${doc.id}#${heading.slug}`}>{heading.text}</a>
                 </li>
               ))}

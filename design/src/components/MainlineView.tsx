@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import clsx from 'clsx';
 
 import { artifactById, artifacts, phases } from '../data';
 import { Mainline } from '../mainline/Mainline';
@@ -49,7 +50,7 @@ export function MainlineView({ query }: { query: string }) {
               <li key={item.id}>
                 <button
                   type="button"
-                  className={`phase-row${selectedPhase === item.id ? ' active' : ''}${item.lateral ? ' lateral' : ''}`}
+                  className={clsx('phase-row', selectedPhase === item.id && 'active', item.lateral && 'lateral')}
                   onClick={() => {
                     setSelectedPhase(item.id);
                     setSelectedNode(null);

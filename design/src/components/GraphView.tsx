@@ -1,9 +1,21 @@
 import { useMemo, useState } from 'react';
+import * as Checkbox from '@radix-ui/react-checkbox';
+import * as Select from '@radix-ui/react-select';
+import * as Switch from '@radix-ui/react-switch';
+import { CheckIcon, ChevronDownIcon } from '@radix-ui/react-icons';
+import clsx from 'clsx';
 
 import { artifacts, content, domains, edges, relationTypes } from '../data';
-import { buildGraph } from '../graph/layout';
+import { buildGraph, type LayoutMode } from '../graph/layout';
 import { ArtifactPanel } from './ArtifactPanel';
-import { GraphCanvas, type LayoutMode } from './GraphCanvas';
+import { GraphCanvas } from './GraphCanvas';
+
+/** The three ways the graph can be arranged. */
+const LAYOUTS: { value: LayoutMode; label: string }[] = [
+  { value: 'force', label: '力导向' },
+  { value: 'domain', label: '按域聚类' },
+  { value: 'radial', label: '同心圆' },
+];
 
 /** The schema view: every artifact type and every relation between them. */
 export function GraphView({ query }: { query: string }) {
@@ -74,8 +86,16 @@ export function GraphView({ query }: { query: string }) {
               const on = visibleDomains.has(domain.key);
               return (
                 <li key={domain.key}>
-                  <label className={`filter-row${on ? '' : ' off'}`}>
-                    <input type="checkbox" checked={on} onChange={() => toggleDomain(domain.key)} />
+                  <label className={clsx('filter-row', !on && 'off')}>
+                    <Checkbox.Root
+                      className="checkbox"
+                      checked={on}
+                      onCheckedChange={() => toggleDomain(domain.key)}
+                    >
+                      <Checkbox.Indicator className="checkbox-indicator">
+                        <CheckIcon />
+                      </Checkbox.Indicator>
+                    </Checkbox.Root>
                     <span className="swatch" style={{ background: domain.color }} />
                     <span className="label">{domain.label}</span>
                     <span className="num">{count}</span>
@@ -95,8 +115,16 @@ export function GraphView({ query }: { query: string }) {
               const on = visibleRelations.has(relation.name);
               return (
                 <li key={relation.name}>
-                  <label className={`filter-row${on ? '' : ' off'}`}>
-                    <input type="checkbox" checked={on} onChange={() => toggleRelation(relation.name)} />
+                  <label className={clsx('filter-row', !on && 'off')}>
+                    <Checkbox.Root
+                      className="checkbox"
+                      checked={on}
+                      onCheckedChange={() => toggleRelation(relation.name)}
+                    >
+                      <Checkbox.Indicator className="checkbox-indicator">
+                        <CheckIcon />
+                      </Checkbox.Indicator>
+                    </Checkbox.Root>
                     <span className="label">{relation.name}</span>
                     <span className="num">{relationUsage.get(relation.name) ?? relation.count}</span>
                   </label>
@@ -109,20 +137,57 @@ export function GraphView({ query }: { query: string }) {
         <section className="panel">
           <h2>布局</h2>
           <div className="control">
-            <label htmlFor="layout-sel">算法</label>
-            <select id="layout-sel" value={layout} onChange={(event) => setLayout(event.target.value as LayoutMode)}>
-              <option value="force">力导向</option>
-              <option value="domain">按域聚类</option>
-              <option value="radial">同心圆</option>
-            </select>
+            <label className="control-label" id="layout-label">
+              算法
+            </label>
+            <Select.Root value={layout} onValueChange={(value) => setLayout(value as LayoutMode)}>
+              <Select.Trigger className="select-trigger" aria-labelledby="layout-label">
+                <Select.Value />
+                <Select.Icon className="select-icon">
+                  <ChevronDownIcon />
+                </Select.Icon>
+              </Select.Trigger>
+              <Select.Portal>
+                <Select.Content className="select-content" sideOffset={4}>
+                  <Select.Viewport className="select-viewport">
+                    {LAYOUTS.map((item) => (
+                      <Select.Item key={item.value} value={item.value} className="select-item">
+                        <Select.ItemText>{item.label}</Select.ItemText>
+                        <Select.ItemIndicator className="select-item-indicator">
+                          <CheckIcon />
+                        </Select.ItemIndicator>
+                      </Select.Item>
+                    ))}
+                  </Select.Viewport>
+                </Select.Content>
+              </Select.Portal>
+            </Select.Root>
           </div>
           <div className="control">
-            <label htmlFor="labels-chk">显示关系标签</label>
-            <input id="labels-chk" type="checkbox" checked={showLabels} onChange={(event) => setShowLabels(event.target.checked)} />
+            <label className="control-label" id="labels-label">
+              显示关系标签
+            </label>
+            <Switch.Root
+              className="switch"
+              checked={showLabels}
+              onCheckedChange={setShowLabels}
+              aria-labelledby="labels-label"
+            >
+              <Switch.Thumb className="switch-thumb" />
+            </Switch.Root>
           </div>
           <div className="control">
-            <label htmlFor="dim-chk">聚焦模式（弱化无关）</label>
-            <input id="dim-chk" type="checkbox" checked={dimMode} onChange={(event) => setDimMode(event.target.checked)} />
+            <label className="control-label" id="dim-label">
+              聚焦模式（弱化无关）
+            </label>
+            <Switch.Root
+              className="switch"
+              checked={dimMode}
+              onCheckedChange={setDimMode}
+              aria-labelledby="dim-label"
+            >
+              <Switch.Thumb className="switch-thumb" />
+            </Switch.Root>
           </div>
           <button type="button" className="btn" onClick={reset}>
             重置筛选与视图

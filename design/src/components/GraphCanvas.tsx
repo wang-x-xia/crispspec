@@ -1,18 +1,23 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import clsx from 'clsx';
+import { drag } from 'd3-drag';
+import { select } from 'd3-selection';
+import { zoom, zoomIdentity, zoomTransform, type D3ZoomEvent, type ZoomBehavior } from 'd3-zoom';
+import type { Simulation } from 'd3-force';
 
 import { content } from '../data';
 import {
   type GraphModel,
+  type LayoutMode,
   type SimEdge,
   type SimNode,
+  createSimulation,
   edgeGeometry,
-  layoutDomain,
-  layoutRadial,
+  resizeSimulation,
   seedPositions,
-  stepForce,
 } from '../graph/layout';
 
-export type LayoutMode = 'force' | 'domain' | 'radial';
+export type { LayoutMode };
 
 export interface GraphCanvasProps {
   model: GraphModel;
@@ -26,13 +31,9 @@ export interface GraphCanvasProps {
   onSelectNode: (id: string | null) => void;
 }
 
-interface Transform {
-  x: number;
-  y: number;
-  k: number;
-}
-
 const CONTAINER_ID = 'module';
+/** 取景时四周留出的空白。 */
+const PADDING = 90;
 
 /** The interactive canvas of the artifact graph. */
 export function GraphCanvas(props: GraphCanvasProps) {
@@ -50,50 +51,16 @@ export function GraphCanvas(props: GraphCanvasProps) {
 
   const svgRef = useRef<SVGSVGElement | null>(null);
   const viewportRef = useRef<SVGGElement | null>(null);
+  const nodeLayerRef = useRef<SVGGElement | null>(null);
   const nodeRefs = useRef(new Map<string, SVGGElement>());
   const edgeRefs = useRef(new Map<string, SVGPathElement>());
   const labelRefs = useRef(new Map<string, SVGTextElement>());
-  const transformRef = useRef<Transform>({ x: 0, y: 0, k: 1 });
-  const alphaRef = useRef(1);
+  const zoomRef = useRef<ZoomBehavior<SVGSVGElement, unknown> | null>(null);
+  const simulationRef = useRef<Simulation<SimNode, SimEdge> | null>(null);
   const autoFitRef = useRef(true);
-  const dragRef = useRef<{ node: SimNode; moved: boolean } | null>(null);
-  const panRef = useRef<{ x: number; y: number; tx: number; ty: number } | null>(null);
+  const sizeRef = useRef({ width: 1200, height: 800 });
 
   const [size, setSize] = useState({ width: 1200, height: 800 });
-
-  // ── Layout ──────────────────────────────────────────────────────────
-  const relayout = useCallback(
-    (width: number, height: number) => {
-      for (const node of model.nodes) {
-        node.fx = null;
-        node.fy = null;
-      }
-      if (layout === 'domain') layoutDomain(model, width, height);
-      else if (layout === 'radial') layoutRadial(model, width, height);
-      else seedPositions(model, width, height);
-      alphaRef.current = 1;
-      autoFitRef.current = true;
-    },
-    [layout, model],
-  );
-
-  useLayoutEffect(() => {
-    relayout(size.width, size.height);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [layout, model]);
-
-  useEffect(() => {
-    const element = svgRef.current;
-    if (!element) return undefined;
-    const observer = new ResizeObserver((entries) => {
-      const entry = entries[0];
-      if (!entry) return;
-      const { width, height } = entry.contentRect;
-      setSize({ width: Math.max(320, width), height: Math.max(240, height) });
-    });
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
 
   // ── Painting ────────────────────────────────────────────────────────
   const paint = useCallback(() => {
@@ -118,14 +85,14 @@ export function GraphCanvas(props: GraphCanvasProps) {
       element.setAttribute('transform', `translate(${node.x},${node.y})`);
       element.style.display = nodeVisible(node) ? '' : 'none';
 
-      let classes = 'node';
-      if (node.id === CONTAINER_ID) classes += ' container';
-      if (selectedId) {
-        if (node.id === selectedId) classes += ' selected';
-        else if (neighbors.has(node.id)) classes += ' neighbor';
-        else if (dimMode) classes += ' dim';
-      }
-      if (hasQuery && dimMode && !matches(node, needle)) classes += ' dim';
+      const classes = clsx(
+        'node',
+        node.id === CONTAINER_ID && 'container',
+        selectedId && node.id === selectedId && 'selected',
+        selectedId && node.id !== selectedId && neighbors.has(node.id) && 'neighbor',
+        selectedId && node.id !== selectedId && !neighbors.has(node.id) && dimMode && 'dim',
+        hasQuery && dimMode && !matches(node, needle) && 'dim',
+      );
       element.setAttribute('class', classes);
     }
 
@@ -139,22 +106,28 @@ export function GraphCanvas(props: GraphCanvasProps) {
       if (!visible) continue;
 
       const touches = selectedId !== null && (edge.source.id === selectedId || edge.target.id === selectedId);
-      let classes = 'edge';
-      if (edge.bidirectional) classes += ' both';
-      if (edge.mainline) classes += ' main';
-      if (edge.relation === 'CONTAINS') classes += ' contain';
-      if (dimMode && selectedId && !touches) classes += ' dim';
-      if (touches) classes += ' hot';
+      const classes = clsx(
+        'edge',
+        edge.bidirectional && 'both',
+        edge.mainline && 'main',
+        edge.relation === 'CONTAINS' && 'contain',
+        dimMode && selectedId && !touches && 'dim',
+        touches && 'hot',
+      );
       path.setAttribute('class', classes);
       if (edge.relation !== 'CONTAINS') {
         path.setAttribute('marker-end', touches ? 'url(#arrow-hot)' : edge.mainline ? 'url(#arrow-main)' : 'url(#arrow)');
       }
       if (label) {
-        let labelClasses = 'edge-label';
-        if (edge.mainline) labelClasses += ' main';
-        if (touches) labelClasses += ' hot';
-        else if (dimMode && selectedId) labelClasses += ' dim';
-        label.setAttribute('class', labelClasses);
+        label.setAttribute(
+          'class',
+          clsx(
+            'edge-label',
+            edge.mainline && 'main',
+            touches && 'hot',
+            !touches && dimMode && selectedId && 'dim',
+          ),
+        );
       }
     }
   }, [dimMode, model, query, selectedId, showLabels, visibleDomains, visibleRelations]);
@@ -178,14 +151,11 @@ export function GraphCanvas(props: GraphCanvasProps) {
     }
   }, [model]);
 
-  const applyTransform = useCallback(() => {
-    const viewport = viewportRef.current;
-    if (!viewport) return;
-    const { x, y, k } = transformRef.current;
-    viewport.setAttribute('transform', `translate(${x},${y}) scale(${k})`);
-  }, []);
-
+  // ── Viewport ────────────────────────────────────────────────────────
   const fitToView = useCallback(() => {
+    const svg = svgRef.current;
+    const behavior = zoomRef.current;
+    if (!svg || !behavior) return;
     const visible = model.nodes.filter((node) => visibleDomains.has(node.domain));
     if (visible.length === 0) return;
     let minX = Infinity;
@@ -198,45 +168,158 @@ export function GraphCanvas(props: GraphCanvasProps) {
       maxX = Math.max(maxX, node.x + node.radius);
       maxY = Math.max(maxY, node.y + node.radius);
     }
-    const padding = 90;
+    const { width, height } = sizeRef.current;
     let k = Math.min(
-      (size.width - padding * 2) / Math.max(1, maxX - minX),
-      (size.height - padding * 2) / Math.max(1, maxY - minY),
+      (width - PADDING * 2) / Math.max(1, maxX - minX),
+      (height - PADDING * 2) / Math.max(1, maxY - minY),
     );
     k = Math.max(0.15, Math.min(2.2, k));
-    transformRef.current = {
-      k,
-      x: size.width / 2 - ((minX + maxX) / 2) * k,
-      y: size.height / 2 - ((minY + maxY) / 2) * k,
-    };
-    applyTransform();
-  }, [applyTransform, model.nodes, size, visibleDomains]);
+    const tx = width / 2 - ((minX + maxX) / 2) * k;
+    const ty = height / 2 - ((minY + maxY) / 2) * k;
+    select(svg).call(behavior.transform, zoomIdentity.translate(tx, ty).scale(k));
+  }, [model.nodes, visibleDomains]);
 
-  // ── Simulation loop ─────────────────────────────────────────────────
+  // 每帧要做的事——跟着筛选、选中、尺寸变。
+  const frame = useCallback(() => {
+    paintGeometry();
+    paint();
+    if (autoFitRef.current) {
+      // 布局还在收敛时，图始终留在视野里。
+      fitToView();
+    }
+  }, [fitToView, paint, paintGeometry]);
+  const frameRef = useRef(frame);
   useEffect(() => {
-    let frame = 0;
-    const tick = () => {
-      if (layout === 'force') {
-        if (alphaRef.current > 0.005) {
-          stepForce(model, alphaRef.current, size.width, size.height);
-          alphaRef.current *= 0.97;
-        }
-      } else if (alphaRef.current > 0.02) {
-        if (layout === 'domain') layoutDomain(model, size.width, size.height);
-        else layoutRadial(model, size.width, size.height);
-        alphaRef.current *= 0.9;
-      }
-      paintGeometry();
-      paint();
-      if (autoFitRef.current) {
-        // Keep the graph framed while the layout settles.
-        fitToView();
-      }
-      frame = requestAnimationFrame(tick);
+    frameRef.current = frame;
+  }, [frame]);
+
+  // ── Layout ──────────────────────────────────────────────────────────
+  useLayoutEffect(() => {
+    const { width, height } = sizeRef.current;
+    for (const node of model.nodes) {
+      node.fx = null;
+      node.fy = null;
+    }
+    if (layout === 'force') seedPositions(model, width, height);
+
+    const simulation = createSimulation(model, layout, width, height);
+    simulationRef.current = simulation;
+    autoFitRef.current = true;
+    simulation.on('tick', () => frameRef.current());
+    simulation.alpha(1).restart();
+
+    return () => {
+      simulation.on('tick', null);
+      simulation.stop();
+      simulationRef.current = null;
     };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [fitToView, layout, model, paint, paintGeometry, size]);
+  }, [layout, model]);
+
+  // 尺寸变了：重新瞄准与尺寸相关的力，图本身不重来。
+  useEffect(() => {
+    const simulation = simulationRef.current;
+    if (!simulation) return;
+    resizeSimulation(simulation, model, layout, size.width, size.height);
+  }, [layout, model, size]);
+
+  useEffect(() => {
+    const element = svgRef.current;
+    if (!element) return undefined;
+    const observer = new ResizeObserver((entries) => {
+      const entry = entries[0];
+      if (!entry) return;
+      const { width, height } = entry.contentRect;
+      const next = { width: Math.max(320, width), height: Math.max(240, height) };
+      sizeRef.current = next;
+      setSize(next);
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  // ── Pan & zoom ──────────────────────────────────────────────────────
+  useEffect(() => {
+    const svg = svgRef.current;
+    const viewport = viewportRef.current;
+    if (!svg || !viewport) return undefined;
+
+    const behavior = zoom<SVGSVGElement, unknown>()
+      .scaleExtent([0.15, 4])
+      .extent(() => {
+        const { width, height } = sizeRef.current;
+        return [
+          [0, 0],
+          [width, height],
+        ];
+      })
+      .filter((event) => {
+        if (event.type === 'wheel') return !event.ctrlKey;
+        if (event.button !== 0) return false;
+        const target = event.target as Element | null;
+        // 按在节点上时是拖节点，不是平移画布。
+        return !target?.closest?.('.node');
+      })
+      .on('zoom', (event: D3ZoomEvent<SVGSVGElement, unknown>) => {
+        viewport.setAttribute('transform', event.transform.toString());
+        if (event.sourceEvent) autoFitRef.current = false;
+      });
+
+    select(svg).call(behavior);
+    // 双击留给"聚焦节点"，不让 d3 自己放大。
+    select(svg).on('dblclick.zoom', null);
+    zoomRef.current = behavior;
+
+    return () => {
+      select(svg).on('.zoom', null);
+      zoomRef.current = null;
+    };
+  }, []);
+
+  // ── Dragging ────────────────────────────────────────────────────────
+  useEffect(() => {
+    const layer = nodeLayerRef.current;
+    const viewport = viewportRef.current;
+    if (!layer || !viewport) return undefined;
+
+    const behavior = drag<SVGGElement, unknown>()
+      .container(() => viewport)
+      .subject((event) => {
+        const target = event.sourceEvent.target as Element | null;
+        const element = target?.closest?.('.node') as SVGGElement | null;
+        const key = element?.getAttribute('data-key');
+        return key ? (model.byKey.get(key) ?? null) : null;
+      })
+      .on('start', (event) => {
+        const node = event.subject as SimNode | null;
+        if (!node) return;
+        node.fx = node.x;
+        node.fy = node.y;
+        simulationRef.current?.alphaTarget(0.3).restart();
+      })
+      .on('drag', (event) => {
+        const node = event.subject as SimNode | null;
+        if (!node) return;
+        node.fx = event.x;
+        node.fy = event.y;
+      })
+      .on('end', (event) => {
+        const node = event.subject as SimNode | null;
+        if (!node) return;
+        node.fx = null;
+        node.fy = null;
+        simulationRef.current?.alphaTarget(0);
+      });
+
+    select(layer)
+      .selectAll<SVGGElement, unknown>('.node')
+      .call(behavior);
+
+    return () => {
+      select(layer)
+        .selectAll('.node')
+        .on('.drag', null);
+    };
+  }, [model]);
 
   // Repaint whenever the filters or the selection change.
   useEffect(() => {
@@ -244,70 +327,6 @@ export function GraphCanvas(props: GraphCanvasProps) {
   }, [paint]);
 
   // ── Interaction ─────────────────────────────────────────────────────
-  const toGraph = useCallback((clientX: number, clientY: number) => {
-    const rect = svgRef.current?.getBoundingClientRect();
-    if (!rect) return { x: 0, y: 0 };
-    const { x, y, k } = transformRef.current;
-    return { x: (clientX - rect.left - x) / k, y: (clientY - rect.top - y) / k };
-  }, []);
-
-  const onMouseDown = useCallback(
-    (event: React.MouseEvent<SVGSVGElement>) => {
-      const target = event.target as Element;
-      const nodeElement = target.closest?.('.node');
-      if (nodeElement) {
-        const id = nodeElement.getAttribute('data-key');
-        const node = id ? model.byKey.get(id) : undefined;
-        if (!node) return;
-        dragRef.current = { node, moved: false };
-        node.fx = node.x;
-        node.fy = node.y;
-        alphaRef.current = Math.max(alphaRef.current, 0.35);
-        event.preventDefault();
-        return;
-      }
-      panRef.current = {
-        x: event.clientX,
-        y: event.clientY,
-        tx: transformRef.current.x,
-        ty: transformRef.current.y,
-      };
-      autoFitRef.current = false;
-      svgRef.current?.classList.add('panning');
-    },
-    [model.byKey],
-  );
-
-  const onMouseMove = useCallback(
-    (event: React.MouseEvent<SVGSVGElement>) => {
-      if (dragRef.current) {
-        const point = toGraph(event.clientX, event.clientY);
-        dragRef.current.node.fx = point.x;
-        dragRef.current.node.fy = point.y;
-        dragRef.current.moved = true;
-        alphaRef.current = Math.max(alphaRef.current, 0.3);
-        return;
-      }
-      if (panRef.current) {
-        transformRef.current.x = panRef.current.tx + (event.clientX - panRef.current.x);
-        transformRef.current.y = panRef.current.ty + (event.clientY - panRef.current.y);
-        applyTransform();
-      }
-    },
-    [applyTransform, toGraph],
-  );
-
-  const onMouseUp = useCallback(() => {
-    if (dragRef.current) {
-      const { node, moved } = dragRef.current;
-      if (!moved) onSelectNode(node.id);
-      dragRef.current = null;
-      return;
-    }
-    panRef.current = null;
-    svgRef.current?.classList.remove('panning');
-  }, [onSelectNode]);
-
   const onClick = useCallback(
     (event: React.MouseEvent<SVGSVGElement>) => {
       const target = event.target as Element;
@@ -319,46 +338,23 @@ export function GraphCanvas(props: GraphCanvasProps) {
 
   const onDoubleClick = useCallback(
     (event: React.MouseEvent<SVGSVGElement>) => {
+      const svg = svgRef.current;
+      const behavior = zoomRef.current;
+      if (!svg || !behavior) return;
       const target = event.target as Element;
       const nodeElement = target.closest?.('.node');
       if (!nodeElement) return;
-      const id = nodeElement.getAttribute('data-key');
-      const node = id ? model.byKey.get(id) : undefined;
+      const key = nodeElement.getAttribute('data-key');
+      const node = key ? model.byKey.get(key) : undefined;
       if (!node) return;
-      const rect = svgRef.current?.getBoundingClientRect();
-      if (!rect) return;
-      const k = Math.max(transformRef.current.k, 1.4);
-      transformRef.current = {
-        k,
-        x: rect.width / 2 - node.x * k,
-        y: rect.height / 2 - node.y * k,
-      };
-      applyTransform();
+      const { width, height } = sizeRef.current;
+      const k = Math.max(zoomTransform(svg).k, 1.4);
+      const tx = width / 2 - node.x * k;
+      const ty = height / 2 - node.y * k;
+      select(svg).call(behavior.transform, zoomIdentity.translate(tx, ty).scale(k));
       onSelectNode(node.id);
     },
-    [applyTransform, model.byKey, onSelectNode],
-  );
-
-  const onWheel = useCallback(
-    (event: React.WheelEvent<SVGSVGElement>) => {
-      event.preventDefault();
-      const current = transformRef.current;
-      const rect = svgRef.current?.getBoundingClientRect();
-      if (!rect) return;
-      const mx = event.clientX - rect.left;
-      const my = event.clientY - rect.top;
-      const factor = event.deltaY < 0 ? 1.12 : 1 / 1.12;
-      const k = Math.max(0.15, Math.min(4, current.k * factor));
-      const ratio = k / current.k;
-      autoFitRef.current = false;
-      transformRef.current = {
-        k,
-        x: mx - (mx - current.x) * ratio,
-        y: my - (my - current.y) * ratio,
-      };
-      applyTransform();
-    },
-    [applyTransform],
+    [model.byKey, onSelectNode],
   );
 
   useEffect(() => {
@@ -374,10 +370,6 @@ export function GraphCanvas(props: GraphCanvasProps) {
     return () => window.removeEventListener('keydown', onKey);
   }, [fitToView, onSelectNode]);
 
-  useEffect(() => {
-    applyTransform();
-  }, [applyTransform]);
-
   const domainColor = useMemo(() => new Map(content.domains.map((domain) => [domain.key, domain.color])), []);
 
   return (
@@ -385,13 +377,8 @@ export function GraphCanvas(props: GraphCanvasProps) {
       id="graph"
       ref={svgRef}
       xmlns="http://www.w3.org/2000/svg"
-      onMouseDown={onMouseDown}
-      onMouseMove={onMouseMove}
-      onMouseUp={onMouseUp}
-      onMouseLeave={onMouseUp}
       onClick={onClick}
       onDoubleClick={onDoubleClick}
-      onWheel={onWheel}
     >
       <defs>
         <marker id="arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
@@ -431,7 +418,7 @@ export function GraphCanvas(props: GraphCanvasProps) {
             </text>
           ))}
         </g>
-        <g className="node-layer">
+        <g className="node-layer" ref={nodeLayerRef}>
           {model.nodes.map((node) => (
             <g
               key={node.key}
@@ -442,6 +429,10 @@ export function GraphCanvas(props: GraphCanvasProps) {
               }}
               className="node"
               style={{ ['--domain' as string]: domainColor.get(node.domain) }}
+              onClick={(event) => {
+                event.stopPropagation();
+                onSelectNode(node.id);
+              }}
             >
               {node.id === CONTAINER_ID ? (
                 <>
