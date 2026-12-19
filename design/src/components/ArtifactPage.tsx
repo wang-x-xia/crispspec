@@ -1,4 +1,4 @@
-import { artifactById, content, docById, phaseById, relationTypes } from '../data';
+import { artifactById, content, docById, domainColor, phaseById, relationTypes } from '../data';
 import { Markdown } from './Markdown';
 
 /** The full page of one artifact type. */
@@ -41,7 +41,7 @@ export function ArtifactPage({ type }: { type: string }) {
           <p className="lead">{artifact.purpose}</p>
           <div className="badge-row">
             <span className="badge">
-              <span className="swatch" style={{ background: domain?.color }} />
+              <span className="swatch" style={{ background: domain?.color ?? domainColor(artifact.domain) }} />
               {artifact.domainLabel}
             </span>
             <span className="badge mono">{artifact.idPattern}</span>

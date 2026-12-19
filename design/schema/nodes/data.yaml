@@ -1,14 +1,14 @@
-# 契约域的节点类型
+# 数据定义域的节点类型
 #
-# 契约域讲的是"数据长什么样、模块间怎么通信"——
-# 实体、接口、事件、错误，都是可以拿给别人看的契约。
+# 数据定义域讲的是"数据长什么样"——
+# 实体、事件、错误，都是数据的形状。
 
 nodes:
   - type: entity
     name: Entity
-    domain: contract
+    domain: data
     id: { prefix: ENT, pattern: "ENT-\\d+" }
-    doc: contract/entity.md
+    doc: data/entity.md
     purpose: 数据结构契约——实体与字段定义
     fields:
       - { name: id, type: string, constraint: "ENT-\\d+", desc: 唯一标识符 }
@@ -51,44 +51,11 @@ nodes:
           - { name: fields, type: "list<string>", desc: 涉及的字段 }
           - { name: expression, type: string, constraint: "仅 `CHECK` 时，SQL 表达式（如 `total_amount >= 0`）" }
 
-  - type: interface
-    name: Interface
-    domain: contract
-    id: { prefix: API, pattern: "API-\\d+" }
-    doc: contract/interface.md
-    purpose: 同步 API 契约——请求、响应、错误码
-    fields:
-      - { name: id, type: string, constraint: "API-\\d+", desc: 唯一标识符 }
-      - { name: name, type: string, constraint: "≤ 80 字符", desc: "描述性——接口名称" }
-      - { name: description, type: string, constraint: "≤ 200 字符", desc: "描述性——一句话说明" }
-      - { name: protocol, type: enum, constraint: "`HTTP` `gRPC` `GraphQL` `WebSocket` `EVENT`", desc: 通信协议 }
-      - { name: method, type: enum, constraint: "`GET` `POST` `PUT` `DELETE` `PATCH`", desc: "HTTP 方法（仅 `protocol: HTTP`）" }
-      - { name: path, type: string, constraint: "URL 模式（如 `/api/v1/refunds`）", desc: 端点路径 }
-      - { name: version, type: string, constraint: semver, desc: 接口版本 }
-      - { name: idempotent, type: boolean, desc: 是否幂等 }
-      - { name: auth, type: Auth, desc: 认证要求 }
-      - { name: request_fields, type: "list<TypedField>", desc: 请求参数 }
-      - { name: response_fields, type: "list<TypedField>", desc: 响应字段 }
-      - { name: rate_limit, type: RateLimit, desc: 限流策略（可选） }
-    structs:
-      Auth:
-        desc: 认证要求
-        fields:
-          - { name: required, type: boolean }
-          - { name: type, type: enum, constraint: "`NONE` `API_KEY` `JWT` `OAuth2` `mTLS`" }
-
-      RateLimit:
-        desc: 限流策略
-        fields:
-          - { name: requests, type: integer, desc: 允许的请求数 }
-          - { name: window, type: integer, desc: 时间窗口长度 }
-          - { name: window_unit, type: enum, constraint: "`SECOND` `MINUTE` `HOUR` `DAY`" }
-
   - type: error
     name: Error
-    domain: contract
+    domain: data
     id: { prefix: ERR, pattern: "ERR-\\d+" }
-    doc: contract/error.md
+    doc: data/error.md
     purpose: 错误目录——统一错误码、状态码、重试策略
     fields:
       - { name: id, type: string, constraint: "ERR-\\d+", desc: 唯一标识符 }
@@ -109,9 +76,9 @@ nodes:
 
   - type: event
     name: Event
-    domain: contract
+    domain: data
     id: { prefix: EVT, pattern: "EVT-\\d+" }
-    doc: contract/event.md
+    doc: data/event.md
     purpose: 异步通信契约——领域事件
     fields:
       - { name: id, type: string, constraint: "EVT-\\d+", desc: 唯一标识符 }

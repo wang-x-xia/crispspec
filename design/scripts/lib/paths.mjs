@@ -23,6 +23,8 @@ export const NODES_ROOT = join(SCHEMA_ROOT, 'nodes');
 export const EDGES_FILE = join(SCHEMA_ROOT, 'edges.yaml');
 /** The domains. */
 export const DOMAINS_FILE = join(SCHEMA_ROOT, 'domains.yaml');
+/** The relations between the domains — descriptive, independent of the artifact edges. */
+export const DOMAIN_RELATIONS_FILE = join(SCHEMA_ROOT, 'domain-relations.yaml');
 /** The system-wide definitions (meta + shared value types). */
 export const SYSTEM_FILE = join(SCHEMA_ROOT, 'system.yaml');
 

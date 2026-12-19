@@ -9,22 +9,22 @@
 
 domains:
   requirement:
-    label: 需求域
-    question: 用户要什么？怎么拆成可交付的单元？
+    label: 产品定义域
+    question: 站在用户视角，这个软件是什么？怎么拆成可交付的单元？
     color: "#4f9dff"
     doc: domains/requirement.md
 
-  contract:
-    label: 契约域
-    question: 数据长什么样？模块间怎么通信？
+  data:
+    label: 数据定义域
+    question: 数据长什么样？实体、事件与错误怎么定义？
     color: "#22c55e"
-    doc: domains/contract.md
+    doc: domains/data.md
 
-  behavior:
-    label: 行为域
-    question: 状态怎么变？多个接口怎么协调？
+  interface:
+    label: 接口定义域
+    question: 对外提供哪些接口？流程与状态怎么走？
     color: "#f59e0b"
-    doc: domains/behavior.md
+    doc: domains/interface.md
 
   code:
     label: 代码域
@@ -62,14 +62,3 @@ domains:
     color: "#84cc16"
     doc: domains/verification.md
 
-  organization:
-    label: 组织单元
-    question: 哪些制品归谁管？
-    color: "#eab308"
-    doc: domains/organization.md
-
-  meta:
-    label: 元制品
-    question: 制品本身的结构由谁定义？
-    color: "#64748b"
-    doc: domains/meta.md

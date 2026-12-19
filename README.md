@@ -70,6 +70,7 @@ crispspec/
 |---|---|---|
 | **节点** | 一种制品的结构——字段、枚举、子结构、ID 规则 | `design/schema/nodes/` |
 | **边** | 一种关系的定义——连的是谁、单向还是双向、边自己带什么 | `design/schema/edges.yaml` |
+| **域关系** | 两个域之间在发生什么——描述性的，一句话 | `design/schema/domain-relations.yaml` |
 | **来龙去脉** | 每种制品为什么存在、怎么用、经历过什么 | `design/content/` 每个节点一份文档 |
 
 **结构化的东西进 YAML，描述性的东西进 Markdown。**
@@ -79,17 +80,18 @@ crispspec/
 
 全部节点按域划分：
 
-- **需求域**：Draft、Requirement、User Story、Business Concept
-- **契约域**：Entity、Interface、Event、Error
-- **行为域**：Process、Orchestration、Reaction、Schedule
+- **产品定义域**：Draft、Requirement、User Story、Business Concept
+- **数据定义域**：Entity、Event、Error
+- **接口定义域**：Interface、Process、Orchestration、Reaction、Schedule
 - **代码域**：Repository、Code Ref
 - **故障域**：Incident、Runbook、Playbook
 - **治理域**：Constraint、Metric、Dependency
 - **访问控制域**：Role、Permission
 - **交付域**：Environment、Pipeline、Configuration、Config Set、Secret
 - **验证域**：Acceptance / Scenario / Integration / Contract / Transition Test、Benchmark
-- **组织单元**：Module
-- **元制品**：Type Def
+
+另外还有一个**不属于任何域**的制品：**Module**——跨域的组织容器，
+按服务边界把制品收在一起。
 
 它们通过 typed ID 关系边互相引用，形成一张知识图谱；
 主线阶段把它们串成一条不重不漏的链（外加几个横切阶段）。
@@ -111,7 +113,7 @@ npm run dev      # http://localhost:5173
 |------|------|
 | **概览** | 愿景、设计原则、域模型、每种节点的用途清单、主线一览 |
 | **体系图** | 节点全景关系图——按域着色，按关系类型筛选，搜索、缩放、拖拽；点开看完整字段表 |
-| **域关系** | 域之间的关系——制品级的关系边按两端所属的域聚合而来，图与表两种看法 |
+| **域关系** | 域之间的关系——独立声明的描述性关系，图与表两种看法 |
 | **开发主线** | 从意图到运维的纵向链路：每一步的输入、产出、交接与内部接线 |
 | **制品** | 每种节点的字段、枚举、子结构、出入关系，以及完整说明文档 |
 | **文档** | 全部说明文档——愿景、体系概览、每个域一篇的域说明、RBAC 子系统、自然语言结构化…… |
@@ -129,6 +131,7 @@ npm run dev      # http://localhost:5173
 - 每种节点都有说明文档、用途、字段和 ID 规则
 - 每个域都有说明文档，讲清楚它为什么这样切、边界在哪
 - 每条边的两端都是已知节点；同一对节点之间只有一个关系名
+- 每条域间关系都有描述，两端都是已知域
 - 字段表里不出现指向其它节点的引用字段（关系是外置的）
 - 每种节点恰好归属于一个主线阶段（第一个产出它的阶段）
 - 每个主线输入都真的被某个阶段产出

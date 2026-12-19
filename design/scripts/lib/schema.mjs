@@ -7,6 +7,7 @@
  *   domains.yaml   the horizontal cut — what a family of nodes cares about
  *   nodes/*.yaml   the node types — one file per domain
  *   edges.yaml     the edge types — what connects what, and in which direction
+ *   domain-relations.yaml  what happens between two domains — in prose
  *
  * This module loads those files, normalises them into plain data and
  * checks that they hold together.  Everything it reports as a problem
@@ -20,6 +21,7 @@ import YAML from 'yaml';
 
 import {
   DOMAINS_FILE,
+  DOMAIN_RELATIONS_FILE,
   EDGES_FILE,
   NODES_ROOT,
   SCHEMA_ROOT,
@@ -188,6 +190,7 @@ export function loadSchema() {
   const system = readYaml(SYSTEM_FILE);
   const domainFile = readYaml(DOMAINS_FILE);
   const edgeFile = readYaml(EDGES_FILE);
+  const domainRelationFile = readYaml(DOMAIN_RELATIONS_FILE);
 
   const domains = Object.entries(domainFile.domains ?? {}).map(([key, value]) => ({
     key,
@@ -241,6 +244,45 @@ export function loadSchema() {
   const domainKeys = new Set(domains.map((domain) => domain.key));
   const sharedTypeNames = new Set(sharedTypes.map((type) => type.name));
 
+  // ── Domain relations ───────────────────────────────────────────────
+  // 域之间的关系是描述性的：起点、终点，加一句话。
+  // 它与制品级的关系边各自独立声明，不互相派生。
+  const domainRelations = [];
+  for (const raw of domainRelationFile.relations ?? []) {
+    const from = raw?.from === undefined ? '' : String(raw.from);
+    const to = raw?.to === undefined ? '' : String(raw.to);
+    const desc = raw?.desc === undefined ? '' : String(raw.desc);
+    if (!from || !to) {
+      fail('域关系缺少起点或终点');
+      continue;
+    }
+    if (!desc) {
+      fail(`域关系 ${from} → ${to} 没有描述`);
+      continue;
+    }
+    domainRelations.push({ from, to, desc });
+  }
+  for (const relation of domainRelations) {
+    if (!domainKeys.has(relation.from)) {
+      fail(`域关系 ${relation.from} → ${relation.to} 的起点不是已知域`);
+    }
+    if (!domainKeys.has(relation.to)) {
+      fail(`域关系 ${relation.from} → ${relation.to} 的终点不是已知域`);
+    }
+    if (relation.from === relation.to) {
+      fail(`域关系 ${relation.from} → ${relation.to} 的两端在同一个域里`);
+    }
+  }
+  const domainRelationPairs = new Set();
+  for (const relation of domainRelations) {
+    const key = `${relation.from}|${relation.to}`;
+    if (domainRelationPairs.has(key)) {
+      fail(`域关系 ${relation.from} → ${relation.to} 重复声明`);
+      continue;
+    }
+    domainRelationPairs.add(key);
+  }
+
   for (const domain of domains) {
     if (!domain.doc) {
       fail(`域 ${domain.key} 缺少说明文档（doc）`);
@@ -248,7 +290,8 @@ export function loadSchema() {
   }
 
   for (const node of nodes) {
-    if (!domainKeys.has(node.domain)) {
+    // 节点可以不写 domain——跨域的容器（如 Module）不属于任何域。
+    if (node.domain && !domainKeys.has(node.domain)) {
       fail(`节点 ${node.type} 属于未知域 ${node.domain}`);
     }
     if (!node.purpose) {
@@ -361,6 +404,7 @@ export function loadSchema() {
     meta: system.meta ?? {},
     types: sharedTypes,
     domains,
+    domainRelations,
     nodes,
     nodeByType,
     edges,

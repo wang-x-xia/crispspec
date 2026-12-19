@@ -79,7 +79,7 @@ export const MAINLINE: Phase[] = [
     id: 'design',
     label: '模块设计',
     question: '这个模块长什么样？接口、数据与行为怎么定？',
-    note: '契约与行为是同一个模块设计的两面——对外提供什么接口、里面有什么数据、状态怎么变、多个接口怎么协调。接口与实体先定下来，行为就在它们之上展开，所以它们既是这一步的输入，也是这一步的产出；错误目录通常先攒出来，同样如此。模块里的东西不是一袋散件：接口用实体、返回错误，流程在实体上转换并触发事件，编排组合接口，反应器监听事件、定时任务作用于实体——这些接线一起构成这个模块。',
+    note: '数据与行为是同一个模块设计的两面——里面有什么数据、对外提供什么接口、状态怎么变、多个接口怎么协调。实体与接口先定下来，行为就在它们之上展开，所以它们既是这一步的输入，也是这一步的产出；错误目录通常先攒出来，同样如此。模块里的东西不是一袋散件：接口用实体、返回错误，流程在实体上转换并触发事件，编排组合接口，反应器监听事件、定时任务作用于实体——这些接线一起构成这个模块。',
     inModule: true,
     lateral: false,
     inputs: ['user-story', 'module', 'interface', 'entity', 'event', 'error'],
@@ -215,18 +215,6 @@ export const MAINLINE: Phase[] = [
       { relation: 'AUTHORIZED_BY', source: 'secret', target: 'permission' },
     ],
     wiring: [{ relation: 'HAS_PERMISSION', source: 'role', target: 'permission' }],
-  },
-  {
-    id: 'meta',
-    label: '制品结构',
-    question: '每个制品的结构由谁定义？',
-    note: '横切关注点：贯穿主线全程。Type Def 描述制品本身的结构。',
-    inModule: false,
-    lateral: true,
-    inputs: ['type-def'],
-    outputs: ['type-def'],
-    handoff: [],
-    wiring: [],
   },
 ];
 

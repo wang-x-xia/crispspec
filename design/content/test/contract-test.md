@@ -2,7 +2,7 @@
 
 ## 目标
 
-验证 [Interface](../contract/interface.md) 的输入 / 输出契约——请求参数是否被正确校验、响应结构是否符合定义、错误码是否如约返回。Contract Test 是服务间集成的安全网，防止"我以为你返回的是 X"。
+验证 [Interface](../interface/interface.md) 的输入 / 输出契约——请求参数是否被正确校验、响应结构是否符合定义、错误码是否如约返回。Contract Test 是服务间集成的安全网，防止"我以为你返回的是 X"。
 
 ---
 

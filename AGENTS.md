@@ -12,7 +12,7 @@ crispspec/
 ├── README.md          项目入口
 ├── AGENTS.md          本文
 └── design/            图数据库的 schema + 它的交互式前端
-    ├── schema/        节点与边的定义（YAML）
+    ├── schema/        节点、边与域关系的定义（YAML）
     ├── content/       说明文档——每个节点一份，每个域一份
     ├── scripts/       编译脚本（schema + 文档 → 前端数据）
     ├── tests/         体系一致性测试
@@ -59,6 +59,7 @@ npm run lint      # ESLint
 |---|---|---|
 | **节点** | 一种制品的结构——字段、枚举、子结构、ID 规则 | `design/schema/nodes/` |
 | **边** | 一种关系的定义——连的是谁、单向还是双向、边自己带什么 | `design/schema/edges.yaml` |
+| **域关系** | 两个域之间在发生什么——描述性的，一句话 | `design/schema/domain-relations.yaml` |
 | **来龙去脉** | 每种制品为什么存在、怎么用、经历过什么 | `design/content/` 每个节点一份文档 |
 
 ### 2. 结构化的 metadata 放在 YAML 里
@@ -72,6 +73,7 @@ schema/
   domains.yaml       域
   nodes/*.yaml       节点类型——一个域一份
   edges.yaml         边类型
+  domain-relations.yaml  域之间的关系（描述性，与制品关系各自独立声明）
 ```
 
 **YAML 要精简、要能一眼读懂**：字段用行内写法，枚举用 `值: 含义` 的映射，
@@ -144,6 +146,7 @@ className={clsx('phase-row', selected && 'active')}
 
 1. 在 `design/schema/nodes/<domain>.yaml` 里登记它：
    类型键、名字、域、ID 前缀与模式、说明文档路径、用途、字段、枚举、子结构。
+   跨域的容器（不属于任何域，如 Module）可以不写 `domain`，单独放一份文件。
 2. 在 `design/schema/edges.yaml` 里声明它与别人的关系（如果它有）。
 3. 在 `design/content/<domain>/<artifact>.md` 写说明文档——
    至少有 `## 目标`，讲清楚它为什么存在、怎么用（暂时不写样例）。
@@ -159,6 +162,14 @@ className={clsx('phase-row', selected && 'active')}
 改 `design/schema/edges.yaml` 就行——
 但要记得检查主线：如果这条边是交接边或内部接线，
 `src/mainline/plan.ts` 里的 `handoff` / `wiring` 也要跟着改，否则构建会报"不是真实存在的关系边"。
+
+### 改域关系
+
+域之间的关系与制品关系**各自独立声明**：
+制品关系精确（关系名、基数、方向），域关系描述性（只说两个域之间在发生什么）。
+
+改 `design/schema/domain-relations.yaml` 就行——写 `from`、`to`、`desc`。
+不写关系名，不谈基数；也不从制品关系里聚合。
 
 ### 改主线
 

@@ -47,10 +47,8 @@ export interface DomainSimNode {
 export interface DomainSimEdge {
   source: DomainSimNode;
   target: DomainSimNode;
-  relation: string;
-  /** 这条关系牵出多少条制品级的边。 */
-  count: number;
-  mainline: boolean;
+  /** 这条关系在说什么——一句描述性的话。 */
+  desc: string;
   slot: number;
   siblings: number;
 }
@@ -104,9 +102,7 @@ export function buildDomainGraph(
     edges.push({
       source,
       target,
-      relation: relation.relation,
-      count: relation.count,
-      mainline: relation.mainline,
+      desc: relation.desc,
       slot: 0,
       siblings: 1,
     });

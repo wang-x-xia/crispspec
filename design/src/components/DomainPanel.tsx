@@ -66,22 +66,6 @@ export function DomainPanel({ domain, onSelect }: DomainPanelProps) {
         onSelect={onSelect}
       />
 
-      {(relations?.internal.length ?? 0) > 0 && (
-        <>
-          <h4>域内关系 ({relations?.internal.length})</h4>
-          <ul className="rel-list">
-            {relations?.internal.map((relation) => (
-              <li key={`${relation.relation}-${relation.to}`}>
-                <div className="rel-link">
-                  <span className="rel">{relation.relation}</span>
-                  <span className="tgt">{relation.count} 条边</span>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-
       <h4>说明文档</h4>
       <p className="note">
         <a href={`#/doc/${domain.doc}`}>打开域说明 →</a>
@@ -113,21 +97,19 @@ function RelationGroup({
           const other = domainByKey.get(direction === 'out' ? relation.to : relation.from);
           if (!other) return null;
           return (
-            <li key={`${relation.relation}-${relation.from}-${relation.to}`}>
+            <li key={`${relation.from}-${relation.to}`}>
               <button
                 type="button"
                 className="rel-link"
                 onClick={() => onSelect(other.key)}
-                title={relation.meaning}
+                title={relation.desc}
               >
-                <span className="rel">{relation.relation}</span>
                 <span className="tgt">
                   {direction === 'out' ? '→ ' : '← '}
                   {other.label}
                 </span>
-                <span className="num">{relation.count}</span>
-                {relation.mainline && <span className="tag">主线</span>}
               </button>
+              <p className="rel-meaning">{relation.desc}</p>
             </li>
           );
         })}

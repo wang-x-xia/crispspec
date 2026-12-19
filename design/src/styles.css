@@ -965,7 +965,8 @@ table.fields td.constraint {
 }
 
 .edge-label.domain-edge-label {
-  font-size: 8.5px;
+  /* 域关系的标签是一句中文短语——不用等宽字体，尺寸也大一点。 */
+  font: 10.5px "Inter", "PingFang SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
   opacity: 0.85;
 }
 

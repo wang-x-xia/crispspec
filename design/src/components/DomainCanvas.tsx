@@ -19,7 +19,6 @@ export interface DomainCanvasProps {
   model: DomainGraphModel;
   query: string;
   selectedKey: string | null;
-  visibleRelations: Set<string>;
   onSelect: (key: string | null) => void;
 }
 
@@ -31,7 +30,6 @@ export function DomainCanvas({
   model,
   query,
   selectedKey,
-  visibleRelations,
   onSelect,
 }: DomainCanvasProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
@@ -78,15 +76,11 @@ export function DomainCanvas({
       const path = edgeRefs.current.get(edgeKey(edge));
       const label = labelRefs.current.get(edgeKey(edge));
       if (!path) continue;
-      const visible = visibleRelations.has(edge.relation);
-      path.style.display = visible ? '' : 'none';
-      if (label) label.style.display = visible ? '' : 'none';
-      if (!visible) continue;
 
       const touches = selectedKey !== null && (edge.source.id === selectedKey || edge.target.id === selectedKey);
       path.setAttribute(
         'class',
-        clsx('edge', 'domain-edge', edge.mainline && 'main', touches && 'hot', selectedKey && !touches && 'dim'),
+        clsx('edge', 'domain-edge', touches && 'hot', selectedKey && !touches && 'dim'),
       );
       path.setAttribute('marker-end', touches ? 'url(#domain-arrow-hot)' : 'url(#domain-arrow)');
       if (label) {
@@ -101,7 +95,7 @@ export function DomainCanvas({
         );
       }
     }
-  }, [model, query, selectedKey, visibleRelations]);
+  }, [model, query, selectedKey]);
 
   const paintGeometry = useCallback(() => {
     for (const node of model.nodes) {
@@ -366,7 +360,9 @@ export function DomainCanvas({
                 else edgeRefs.current.delete(edgeKey(edge));
               }}
               className="edge"
-            />
+            >
+              <title>{edge.desc}</title>
+            </path>
           ))}
         </g>
         <g className="label-layer">
@@ -379,7 +375,7 @@ export function DomainCanvas({
               }}
               className="edge-label domain-edge-label"
             >
-              {edge.relation}
+              {shortLabel(edge.desc)}
             </text>
           ))}
         </g>
@@ -416,7 +412,19 @@ export function DomainCanvas({
 
 /** A stable key for an edge. */
 function edgeKey(edge: DomainSimEdge): string {
-  return `${edge.source.id}->${edge.target.id}:${edge.relation}`;
+  return `${edge.source.id}->${edge.target.id}`;
+}
+
+/**
+ * The short form of a description — what fits on an edge.
+ *
+ * The full sentence lives in the tooltip and in the detail panel;
+ * on the canvas only its first clause is shown.
+ */
+function shortLabel(desc: string): string {
+  const clause = desc.split(/[，,——]/)[0].trim();
+  if (clause.length <= 10) return clause;
+  return `${clause.slice(0, 10)}…`;
 }
 
 /** Does the node match the search query? */

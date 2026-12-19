@@ -1,12 +1,11 @@
-# 组织单元的节点类型
+# 不属于任何域的节点类型
 #
-# Module 不是域，而是跨域的组织容器——类似文件夹。
-# 它把属于同一个服务边界的制品收在一起。
+# Module 不是域，也不是某个域的成员——它是跨域的组织容器，类似文件夹。
+# 它把属于同一个服务边界的制品收在一起，却不属于其中任何一个域。
 
 nodes:
   - type: module
     name: Module
-    domain: organization
     id: { prefix: MOD, pattern: "MOD-\\d+" }
     doc: module/module.md
     purpose: 组织容器——按服务边界将制品分组、声明依赖、映射源码
