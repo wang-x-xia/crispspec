@@ -1,10 +1,8 @@
 import { useMemo, useState } from 'react';
-import * as Checkbox from '@radix-ui/react-checkbox';
 import * as Tabs from '@radix-ui/react-tabs';
-import { CheckIcon } from '@radix-ui/react-icons';
 import clsx from 'clsx';
 
-import { artifactsByDomain, crossDomainRelations, domainByKey, domains } from '../data';
+import { artifactsByDomain, domainByKey, domainRelations, domains } from '../data';
 import { buildDomainGraph } from '../graph/domain-layout';
 import { DomainCanvas } from './DomainCanvas';
 import { DomainPanel } from './DomainPanel';
@@ -14,44 +12,17 @@ import { DomainPanel } from './DomainPanel';
  *
  * The schema view answers "which artifact relates to which"; this one
  * answers the same question one level up — which domain relates to
- * which, and by which relation.
+ * which, and what happens between them.
  */
 export function DomainView({ query }: { query: string }) {
   const model = useMemo(
-    () => buildDomainGraph(domains, crossDomainRelations, artifactsByDomain),
+    () => buildDomainGraph(domains, domainRelations, artifactsByDomain),
     [],
   );
 
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
-  const [visibleRelations, setVisibleRelations] = useState(
-    () => new Set(crossDomainRelations.map((relation) => relation.relation)),
-  );
-
-  const relationUsage = useMemo(() => {
-    const usage = new Map<string, number>();
-    for (const relation of crossDomainRelations) {
-      usage.set(relation.relation, (usage.get(relation.relation) ?? 0) + relation.count);
-    }
-    return usage;
-  }, []);
 
   const selected = selectedKey ? (domainByKey.get(selectedKey) ?? null) : null;
-
-  const toggleRelation = (name: string) => {
-    setVisibleRelations((current) => {
-      const next = new Set(current);
-      if (next.has(name)) next.delete(name);
-      else next.add(name);
-      return next;
-    });
-  };
-
-  const reset = () => {
-    setVisibleRelations(new Set(crossDomainRelations.map((relation) => relation.relation)));
-    setSelectedKey(null);
-  };
-
-  const visibleEdges = model.edges.filter((edge) => visibleRelations.has(edge.relation)).length;
 
   return (
     <div className="workspace">
@@ -82,50 +53,18 @@ export function DomainView({ query }: { query: string }) {
         </section>
 
         <section className="panel">
-          <h2>
-            关系类型{' '}
-            <span className="count">
-              {visibleRelations.size} / {relationUsage.size}
-            </span>
-          </h2>
-          <ul className="filter-list">
-            {[...relationUsage.entries()].map(([name, count]) => {
-              const on = visibleRelations.has(name);
-              return (
-                <li key={name}>
-                  <label className={clsx('filter-row', !on && 'off')}>
-                    <Checkbox.Root
-                      className="checkbox"
-                      checked={on}
-                      onCheckedChange={() => toggleRelation(name)}
-                    >
-                      <Checkbox.Indicator className="checkbox-indicator">
-                        <CheckIcon />
-                      </Checkbox.Indicator>
-                    </Checkbox.Root>
-                    <span className="label">{name}</span>
-                    <span className="num">{count}</span>
-                  </label>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-
-        <section className="panel">
           <h2>说明</h2>
           <p className="note">
-            域是"关注点"的横向切分。这张图上的每一条边，都是制品级的关系边
-            按两端所属的域聚合出来的——边上的关系名是原来的关系名，
-            边的粗细来自它牵出的制品级边数。
+            域之间的关系是<strong>描述性</strong>的：每条关系只说两个域之间在发生什么，
+            一句话，讲大意。
           </p>
           <p className="note">
-            域内的关系（两端在同一个域里）不画进图里，
-            它们在右侧的详情面板里。
+            它独立于制品级的关系边声明——那边才有关系名、基数与方向。
+            两份声明互不派生。
           </p>
-          <button type="button" className="btn" onClick={reset}>
-            重置筛选与视图
-          </button>
+          <p className="note">
+            Module 不属于任何域，因此不出现在这张图里。
+          </p>
         </section>
       </aside>
 
@@ -145,7 +84,6 @@ export function DomainView({ query }: { query: string }) {
               model={model}
               query={query}
               selectedKey={selectedKey}
-              visibleRelations={visibleRelations}
               onSelect={setSelectedKey}
             />
             <div className="overlay stats">
@@ -153,10 +91,7 @@ export function DomainView({ query }: { query: string }) {
                 域 <b>{domains.length}</b>
               </span>
               <span>
-                域间关系 <b>{visibleEdges}</b> / {model.edges.length}
-              </span>
-              <span>
-                关系类型 <b>{visibleRelations.size}</b>
+                域间关系 <b>{model.edges.length}</b>
               </span>
             </div>
             <div className="overlay hint">拖拽节点 · 滚轮缩放 · 单击查看详情 · 双击聚焦 · F 适应视图</div>
@@ -168,20 +103,17 @@ export function DomainView({ query }: { query: string }) {
                 <thead>
                   <tr>
                     <th>起点域</th>
-                    <th>关系</th>
                     <th>终点域</th>
-                    <th>基数</th>
-                    <th>边数</th>
                     <th>说的是什么</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {crossDomainRelations.map((relation) => {
+                  {domainRelations.map((relation) => {
                     const from = domainByKey.get(relation.from);
                     const to = domainByKey.get(relation.to);
                     if (!from || !to) return null;
                     return (
-                      <tr key={`${relation.relation}-${relation.from}-${relation.to}`}>
+                      <tr key={`${relation.from}-${relation.to}`}>
                         <td>
                           <button
                             type="button"
@@ -191,10 +123,6 @@ export function DomainView({ query }: { query: string }) {
                             <span className="swatch" style={{ background: from.color }} />
                             {from.label}
                           </button>
-                        </td>
-                        <td className="mono">
-                          {relation.relation}
-                          {relation.mainline && <span className="tag">主线</span>}
                         </td>
                         <td>
                           <button
@@ -206,9 +134,7 @@ export function DomainView({ query }: { query: string }) {
                             {to.label}
                           </button>
                         </td>
-                        <td className="mono">{relation.cardinality}</td>
-                        <td className="mono">{relation.count}</td>
-                        <td className="muted">{relation.meaning}</td>
+                        <td className="muted">{relation.desc}</td>
                       </tr>
                     );
                   })}

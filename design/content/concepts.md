@@ -74,9 +74,9 @@
 
 | 域 | 关注点 | 核心问题 |
 |----|--------|---------|
-| **需求域** | 意图与交付 | 用户要什么？怎么拆成可交付的单元？ |
-| **契约域** | 结构与通信 | 数据长什么样？模块间怎么通信？ *(Module 内部域)* |
-| **行为域** | 状态与编排 | 状态怎么变？多个接口怎么协调？ *(Module 内部域)* |
+| **产品定义域** | 用户视角的产品定义 | 用户要什么？怎么拆成可交付的单元？ |
+| **数据定义域** | 数据形状 | 数据长什么样？实体、事件与错误怎么定义？ *(Module 内部域)* |
+| **接口定义域** | 程序化定义 | 对外提供哪些接口？流程与状态怎么走？ *(Module 内部域)* |
 | **代码域** | 实现映射 | 代码在哪个仓库？逻辑制品怎么映射到物理代码？ *(Module 内部域)* |
 | **故障域** | 故障与恢复 | 出了什么事？怎么恢复？ *(Module 内部域)* |
 | **治理域** | 约束与依赖 | 性能底线是什么？用了哪些第三方依赖？ |
@@ -84,10 +84,12 @@
 | **交付域** | 环境与配置 | 部署到哪？配置怎么管？ |
 | **验证域** | 行为证明 | 怎么证明这个制品是对的？ |
 
-> **Module** 不是一个域，而是组织单元——类似文件夹，将契约域、行为域、代码域和故障域的节点按服务边界分组。由于模块会随项目演进经历拆分与合并，Module 与 Repository 之间存在 M:N 映射——同一 Module 的代码可能散布在多个 Repository 中，同一 Repository 也可能包含多个 Module 的代码。所有非需求、非治理的制品都通过 `CONTAINS` 边归属于某个 Module。
+> **Module** 不属于任何域——它是跨域的组织容器，类似文件夹，将数据定义域、接口定义域、代码域和故障域的制品按服务边界分组。它不推进任何一步，也不归属任何域；它与域的关系只体现在边上：由于模块会随项目演进经历拆分与合并，Module 与 Repository 之间存在 M:N 映射——同一 Module 的代码可能散布在多个 Repository 中，同一 Repository 也可能包含多个 Module 的代码。所有非需求、非治理的制品都通过 `CONTAINS` 边归属于某个 Module。
 
 每个域为什么这样切、边界在哪，写在 [`content/domains/`](../content/domains/) 的域说明里；
-域与域之间的完整关系见[域关系图](#/domains)——它由制品级的关系边按两端所属的域聚合而来。
+域与域之间的完整关系见[域关系图](#/domains)——那份关系是**描述性**的，
+独立声明在 [`schema/domain-relations.yaml`](../schema/domain-relations.yaml) 里，
+不从制品级的关系边聚合而来。
 
 制品类型清单在 [`schema/nodes/`](../schema/nodes/)（一个域一份文件），
 每种制品的字段、枚举与子结构都在那里；每种制品的来历在
@@ -95,9 +97,9 @@
 
 ---
 
-## 需求域的结构
+## 产品定义域的结构
 
-需求域是整个体系的入口，它只有三件东西：
+产品定义域是整个体系的入口，它只有三件东西：
 
 ```
 Draft（唯一允许非结构化的输入）
@@ -174,7 +176,7 @@ Requirement ──── DESCRIBED_BY ────▶ 多个 Business Concept
 前端模块、命令行模块等等；大型项目里前端本身还会拆成多个模块。
 模块通常先规划出来，所以它既是这一步的输入，也是这一步的产出。
 
-**契约与行为本来就是一回事的两面**，所以它们合成了一个「模块设计」阶段：
+**数据与行为本来就是一回事的两面**，所以它们合成了一个「模块设计」阶段：
 对外提供什么接口、里面有什么数据、状态怎么变、多个接口怎么协调——
 都是同一个模块的设计。接口与实体先定下来，行为就在它们之上展开，
 所以它们既是这一步的输入，也是这一步的产出。
@@ -199,7 +201,7 @@ Requirement ──── DESCRIBED_BY ────▶ 多个 Business Concept
 | Schedule | `TARGETS` | Entity | 定时任务作用的实体 |
 
 **从第 5 步起进入模块范畴。** 模块设计、代码落地……
-这些步骤都发生在**某一个模块内部**——同一个模块的契约、行为、代码与运维制品是成套的
+这些步骤都发生在**某一个模块内部**——同一个模块的数据、行为、代码与运维制品是成套的
 （前端「开发主线」视图里用一个框框住它们）。
 前 4 步是跨模块的：需求是全局的，指派只是把故事分派到各个模块；
 横切阶段则贯穿全程，不属于任何一个模块。
@@ -211,7 +213,6 @@ Requirement ──── DESCRIBED_BY ────▶ 多个 Business Concept
 |------|---------|
 | 治理约束 | 底线是什么？依赖了谁？ |
 | 访问控制 | 谁能访问什么？ |
-| 制品结构 | 每个制品的结构由谁定义？ |
 
 > "语义对齐"曾经是主线上的一个独立阶段，但它其实不交付任何制品——
 > 业务概念到技术制品的映射是一条**边**（`AS`），不是一件东西。
@@ -229,13 +230,12 @@ Requirement ──── DESCRIBED_BY ────▶ 多个 Business Concept
 
 ```mermaid
 graph LR
-    RD["需求域"] -->|IMPLEMENTED_BY| CD["契约域"]
-    RD -->|IMPLEMENTED_BY| BD["行为域"]
-    BD -->|COMPOSES / TRANSITIONS / LISTENS_TO| CD
+    RD["产品定义域"] -->|IMPLEMENTED_BY| BD["接口定义域"]
+    BD -->|USES_TYPE / TRANSITIONS / LISTENS_TO| DD["数据定义域"]
     RD -->|ACTED_BY| AC["访问控制域"]
-    CD -->|AUTHORIZED_BY| AC
-    GD["治理域"] -->|CONSTRAINED_BY| CD & BD
-    DL["环境与配置域"] -->|BUILDS| CD & BD
+    BD -->|AUTHORIZED_BY| AC
+    GD["治理域"] -->|CONSTRAINED_BY| DD & BD
+    DL["环境与配置域"] -->|BUILDS| BD
     DL -->|GATES_ON| GD
 ```
 
@@ -243,7 +243,7 @@ graph LR
 
 ```mermaid
 graph TD
-    subgraph requirement["需求域"]
+    subgraph requirement["产品定义域"]
         DRAFT["Draft"] -->|DISAMBIGUATED_INTO| REQ["Requirement"]
         REQ -->|DECOMPOSES_INTO| US["User Story"]
         BC["Business Concept"]
@@ -253,14 +253,15 @@ graph TD
     subgraph module_boundary["Module（组织边界）"]
         MOD["Module"]
 
-        subgraph contract["契约域"]
+        subgraph data["数据定义域"]
             ENT["Entity"] -->|PROJECTS_FROM| ENT
-            API["Interface"] -->|USES_TYPE| ENT
-            API -->|RETURNS| ERR["Error"]
+            ERR["Error"]
             EVT["Event"]
         end
 
-        subgraph behavior["行为域"]
+        subgraph interface["接口定义域"]
+            API["Interface"] -->|USES_TYPE| ENT
+            API -->|RETURNS| ERR
             PROC["Process"]
             ORCH["Orchestration"]
             SUB["Reaction"]
@@ -305,13 +306,13 @@ graph TD
     US -->|IMPLEMENTED_BY| API
     US -->|IMPLEMENTED_BY| ORCH
 
-    %% 行为 → 契约
+    %% 行为 → 数据
     PROC -->|TRANSITIONS| ENT
     PROC -->|TRIGGERS| EVT
     ORCH -->|COMPOSES| API
     SUB -->|LISTENS_TO| EVT
 
-    %% 契约/行为 → 代码
+    %% 数据/行为 → 代码
     API -.->|IMPLEMENTS| CREF
     PROC -.->|IMPLEMENTS| CREF
 

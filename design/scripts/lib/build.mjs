@@ -32,6 +32,9 @@ import { goalParagraph, hasHeading, instanceBlocks } from './parse.mjs';
 
 export { OUTPUT_FILE, PROJECT_ROOT };
 
+/** 不属于任何域的制品（跨域容器）在界面上的标签。 */
+export const CROSS_DOMAIN_LABEL = '跨域容器';
+
 /** Collect every markdown file below `directory`. */
 function collectDocs(directory, base = CONTENT_ROOT) {
   const docs = [];
@@ -118,7 +121,7 @@ export function buildContent() {
       prefix: node.prefix,
       idPattern: node.pattern,
       domain: node.domain,
-      domainLabel: domainByKey.get(node.domain)?.label ?? node.domain,
+      domainLabel: domainByKey.get(node.domain)?.label ?? (node.domain || CROSS_DOMAIN_LABEL),
       definition: docId,
       definitionFile: node.doc,
       purpose: node.purpose,
@@ -248,6 +251,7 @@ export function buildContent() {
       meta: schema.meta,
       types: schema.types,
       domains,
+      domainRelations: schema.domainRelations,
       artifacts,
       edges,
       relationTypes,

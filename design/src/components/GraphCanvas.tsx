@@ -370,7 +370,14 @@ export function GraphCanvas(props: GraphCanvasProps) {
     return () => window.removeEventListener('keydown', onKey);
   }, [fitToView, onSelectNode]);
 
-  const domainColor = useMemo(() => new Map(content.domains.map((domain) => [domain.key, domain.color])), []);
+  // 不属于任何域的容器（Module）没有域颜色——给它一个中性色。
+  const domainColor = useMemo(() => {
+    const map = new Map(content.domains.map((domain) => [domain.key, domain.color]));
+    for (const artifact of content.artifacts) {
+      if (!map.has(artifact.domain)) map.set(artifact.domain, '#64748b');
+    }
+    return map;
+  }, []);
 
   return (
     <svg

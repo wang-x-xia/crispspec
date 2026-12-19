@@ -18,7 +18,7 @@
 # 不再像以前那样用"出 → / ← 入"站在某一份文档的视角上描述。
 
 edges:
-  # ── 需求域 ──────────────────────────────────────────────────────────
+  # ── 产品定义域 ────────────────────────────────────────────────────────
   - name: DISAMBIGUATED_INTO
     from: draft
     to: requirement
@@ -71,7 +71,7 @@ edges:
       - { name: artifact_type, type: string, desc: 目标制品的类型键 }
       - { name: artifact_id, type: string, desc: 目标制品的 ID }
 
-  # ── 组织单元 ────────────────────────────────────────────────────────
+  # ── Module（跨域容器） ─────────────────────────────────────────────────
   - name: CONTAINS
     from: module
     to:
@@ -100,7 +100,22 @@ edges:
       - { from: module, to: module, direction: two-way }
       - { from: module, to: dependency }
 
-  # ── 契约域 ──────────────────────────────────────────────────────────
+  # ── 数据定义域 ────────────────────────────────────────────────────────
+  - name: PROJECTS_FROM
+    from: entity
+    to: entity
+    direction: one-way
+    cardinality: "N : 1"
+    meaning: 投影实体 → 主实体（多模块共享同一个现实概念）
+
+  - name: CONSUMED_BY
+    from: event
+    to: module
+    direction: one-way
+    cardinality: "1 : N"
+    meaning: 哪个模块消费这个事件
+
+  # ── 接口定义域 ────────────────────────────────────────────────────────
   - name: USES_TYPE
     from: interface
     to: entity
@@ -114,13 +129,6 @@ edges:
     direction: one-way
     cardinality: "N : N"
     meaning: 接口可能返回的错误
-
-  - name: PROJECTS_FROM
-    from: entity
-    to: entity
-    direction: one-way
-    cardinality: "N : 1"
-    meaning: 投影实体 → 主实体（多模块共享同一个现实概念）
 
   - name: TRANSITIONS
     from: process
@@ -164,12 +172,6 @@ edges:
     cardinality: "1 : N"
     meaning: 反应器 / 定时任务作用在哪个实体上
 
-  - name: CONSUMED_BY
-    from: event
-    to: module
-    direction: one-way
-    cardinality: "1 : N"
-    meaning: 哪个模块消费这个事件
 
   # ── 代码域 ──────────────────────────────────────────────────────────
   - name: LOCATED_IN
@@ -245,7 +247,7 @@ edges:
     cardinality: "N : 1"
     meaning: 用哪个指标来量
 
-  # ── 访问控制域 ──────────────────────────────────────────────────────
+  # ── 访问控制域 ────────────────────────────────────────────────────────
   - name: HAS_PERMISSION
     from: role
     to: permission

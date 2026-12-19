@@ -25,28 +25,17 @@ export interface Domain {
 /**
  * 一条域间关系。
  *
- * 关系边定义在制品之间；把两端制品各自的域拿出来，就得到域之间的关系。
- * 同一对域之间的同一种关系聚合成一条，边数记在 count 里。
+ * 域关系是描述性的：它只说两个域之间在发生什么——
+ * 没有关系名，也没有基数。精确的说法在制品级的关系边里。
+ * 两者各自独立声明，域关系不从制品关系里聚合出来。
  */
 export interface DomainRelation {
-  /** 关系名。 */
-  relation: string;
   /** 起点域。 */
   from: string;
   /** 终点域。 */
   to: string;
-  /** 跨了多少条制品级的边。 */
-  count: number;
   /** 这条关系在说什么。 */
-  meaning: string;
-  /** 基数。 */
-  cardinality: string;
-  /** 这条关系牵出的制品对。 */
-  pairs: { source: string; target: string }[];
-  /** 是不是主线交接。 */
-  mainline: boolean;
-  /** 两端在同一个域里——这样的边不画进域关系图。 */
-  internal: boolean;
+  desc: string;
 }
 
 export interface Field {
@@ -197,6 +186,7 @@ export interface ContentData {
   meta: Record<string, unknown> & { updated?: string; phase?: string };
   types: SharedType[];
   domains: Domain[];
+  domainRelations: DomainRelation[];
   artifacts: Artifact[];
   edges: Edge[];
   relationTypes: RelationType[];

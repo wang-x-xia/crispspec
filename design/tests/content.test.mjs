@@ -14,7 +14,6 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { buildContent } from '../scripts/lib/build.mjs';
-import { buildDomainRelations } from '../src/graph/domain-relations.ts';
 import { MAINLINE } from '../src/mainline/plan.ts';
 
 const { payload, problems } = buildContent();
@@ -272,31 +271,26 @@ test('域的说明文档提到了域内的每种制品', () => {
   }
 });
 
-test('域内关系不画进域关系图', () => {
-  const relations = buildDomainRelations(payload.artifacts, payload.edges, payload.relationTypes);
-  for (const relation of relations) {
-    const sameDomain = relation.from === relation.to;
-    assert.equal(relation.internal, sameDomain, `${relation.relation} 的域内标记不对`);
+test('域间关系独立声明，两端都是已知域', () => {
+  const domainKeys = new Set(payload.domains.map((domain) => domain.key));
+  for (const relation of payload.domainRelations) {
+    assert.ok(domainKeys.has(relation.from), `域间关系的起点 ${relation.from} 不是已知域`);
+    assert.ok(domainKeys.has(relation.to), `域间关系的终点 ${relation.to} 不是已知域`);
+    assert.notEqual(relation.from, relation.to, `域间关系 ${relation.from} → ${relation.to} 两端在同一个域里`);
   }
 });
 
-test('域间关系覆盖了全部跨域的边', () => {
-  const relations = buildDomainRelations(payload.artifacts, payload.edges, payload.relationTypes);
-  const domainOf = new Map(payload.artifacts.map((artifact) => [artifact.id, artifact.domain]));
-  const crossEdges = payload.edges.filter(
-    (edge) => domainOf.get(edge.source) !== domainOf.get(edge.target),
-  );
-  const covered = relations
-    .filter((relation) => !relation.internal)
-    .reduce((total, relation) => total + relation.count, 0);
-  assert.equal(covered, crossEdges.length, '跨域的边没有被域间关系覆盖全');
+test('每条域间关系都有一句描述', () => {
+  for (const relation of payload.domainRelations) {
+    assert.ok(relation.desc.length > 0, `域间关系 ${relation.from} → ${relation.to} 没有描述`);
+  }
 });
 
-test('每条域间关系都有说明与基数', () => {
-  const relations = buildDomainRelations(payload.artifacts, payload.edges, payload.relationTypes);
-  for (const relation of relations) {
-    assert.ok(relation.meaning.length > 0, `域间关系 ${relation.relation} 没有说明`);
-    assert.ok(relation.cardinality.length > 0, `域间关系 ${relation.relation} 没有基数`);
-    assert.ok(relation.count > 0, `域间关系 ${relation.relation} 一条边都没有`);
+test('同一对域之间只声明一次关系', () => {
+  const pairs = new Set();
+  for (const relation of payload.domainRelations) {
+    const key = `${relation.from}|${relation.to}`;
+    assert.ok(!pairs.has(key), `域间关系 ${relation.from} → ${relation.to} 重复声明`);
+    pairs.add(key);
   }
 });

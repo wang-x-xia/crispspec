@@ -68,7 +68,7 @@ export function ArtifactIndex({ query }: { query: string }) {
             <section key={key} className="artifact-group">
               <h2>
                 <span className="swatch" style={{ background: info?.color }} />
-                {info?.label ?? key}
+                {info?.label ?? list[0]?.domainLabel ?? key}
                 <span className="count">{list.length}</span>
               </h2>
               <div className="card-grid">

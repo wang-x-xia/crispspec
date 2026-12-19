@@ -1,5 +1,4 @@
 import raw from './generated/content.json';
-import { buildDomainRelations } from './graph/domain-relations';
 import { MAINLINE, mainlineEdgeKeys, owningPhase } from './mainline/plan';
 import type {
   Artifact,
@@ -69,32 +68,22 @@ for (const artifact of artifacts) {
 }
 
 /**
- * 域间关系——由制品级的关系边聚合而来。
+ * 域间关系——独立声明的描述性关系。
  *
- * 关系边定义在制品之间；把两端制品各自的域拿出来，就得到域之间的关系。
- * 同一对域之间的同一种关系聚合成一条，边数记在 count 里。
+ * 它们不从制品级的关系边聚合而来：精确的说法在 edges.yaml 里，
+ * 这里只说两个域之间在发生什么。
  */
-export const domainRelations: DomainRelation[] = buildDomainRelations(
-  artifacts,
-  edges,
-  relationTypes,
-);
+export const domainRelations: DomainRelation[] = content.domainRelations;
 
-/** 只看跨域的那些——域内的边不画进域关系图。 */
-export const crossDomainRelations: DomainRelation[] = domainRelations.filter(
-  (relation) => !relation.internal,
-);
-
-/** 每个域的关系：往外的、进来的、域内的。 */
+/** 每个域的关系：往外的、进来的。 */
 export const domainRelationsByDomain = new Map<
   string,
-  { outgoing: DomainRelation[]; incoming: DomainRelation[]; internal: DomainRelation[] }
+  { outgoing: DomainRelation[]; incoming: DomainRelation[] }
 >();
 for (const domain of domains) {
   domainRelationsByDomain.set(domain.key, {
-    outgoing: crossDomainRelations.filter((relation) => relation.from === domain.key),
-    incoming: crossDomainRelations.filter((relation) => relation.to === domain.key),
-    internal: domainRelations.filter((relation) => relation.internal && relation.from === domain.key),
+    outgoing: domainRelations.filter((relation) => relation.from === domain.key),
+    incoming: domainRelations.filter((relation) => relation.to === domain.key),
   });
 }
 
@@ -125,17 +114,16 @@ export function docGroupLabel(group: string): string {
   const labels: Record<string, string> = {
     overview: '总览',
     domains: '域',
-    requirement: '需求域',
-    contract: '契约域',
-    behavior: '行为域',
+    requirement: '产品定义域',
+    data: '数据定义域',
+    interface: '接口定义域',
     code: '代码域',
-    module: '组织单元',
+    module: 'Module',
     governance: '治理域',
     access: '访问控制域',
     delivery: '交付域',
     incident: '故障域',
     test: '验证域',
-    meta: '元制品',
   };
   return labels[group] ?? group;
 }
