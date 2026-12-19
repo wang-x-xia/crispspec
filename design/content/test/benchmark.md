@@ -2,11 +2,13 @@
 
 ## 目标
 
-验证 [Constraint](../governance/constraint.md) 中定义的量化指标是否达标——在指定负载和环境下测量实际值并与阈值比较。Benchmark 与 Constraint 一一对应：Constraint 说"不得超过 300ms"，Benchmark 就是那个拿着秒表去量的测试。
+验证[性能指标](../performance/metric.md)是否达标——在指定负载和环境下测量实际值并与阈值比较。
+Benchmark 用统一口径的指标来量：Metric 说清楚量什么、怎么聚合，Benchmark 就是那个拿着秒表去量的测试。
 
 ---
 
-## 约束要有人拿秒表
+## 指标要有人拿秒表
 
-Constraint 说"不得超过 300ms"，Benchmark 就是那个拿着秒表去量的测试。
-它复述约束的运算符与阈值（两者必须一致），并说清在什么负载、什么环境里量。
+Metric 说清楚"量的是 P99 延迟、单位毫秒、越小越好"，
+Benchmark 则在指定负载与环境下把它量出来，并与阈值比较。
+它说清在什么负载、什么环境里量，让"达标没有"有据可查。

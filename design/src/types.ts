@@ -25,8 +25,8 @@ export interface Domain {
 /**
  * 一条域间关系。
  *
- * 域关系是描述性的：它只说两个域之间在发生什么——
- * 没有关系名，也没有基数。精确的说法在制品级的关系边里。
+ * 域关系是描述性的：只用一个短关系词说明两个域之间在发生什么，
+ * 读作「起点域 -关系-> 终点域」，没有基数。精确的说法在制品级的关系边里。
  * 两者各自独立声明，域关系不从制品关系里聚合出来。
  */
 export interface DomainRelation {
@@ -34,8 +34,8 @@ export interface DomainRelation {
   from: string;
   /** 终点域。 */
   to: string;
-  /** 这条关系在说什么。 */
-  desc: string;
+  /** 连接两个域的短关系词。 */
+  relation: string;
 }
 
 export interface Field {

@@ -1,0 +1,33 @@
+# 集成域的节点类型
+#
+# 集成域讲的是"代码怎么持续集成"——
+# 流水线的阶段序列、质量关卡、触发条件。
+
+nodes:
+  - type: pipeline
+    name: Pipeline
+    domain: integration
+    id: { prefix: PIPE, pattern: "PIPE-\\d+" }
+    doc: integration/pipeline.md
+    purpose: 持续集成流程——从提交到构建的阶段序列、质量关卡、触发条件
+    fields:
+      - { name: id, type: string, constraint: "PIPE-\\d+", desc: 唯一标识符 }
+      - { name: name, type: string, constraint: "≤ 80 字符", desc: "描述性——流水线名称" }
+      - { name: description, type: string, constraint: "≤ 200 字符", desc: "描述性——一句话说明" }
+      - { name: trigger, type: enum, desc: 触发方式 }
+      - { name: stages, type: "list<Stage>", constraint: "≥ 1 个", desc: 阶段序列 }
+    enums:
+      trigger:
+        ON_COMMIT: 每次提交触发
+        ON_PR: PR 更新时触发
+        ON_TAG: Git tag 推送时触发
+        MANUAL: 手动触发
+        SCHEDULED: 定时触发（cron）
+    structs:
+      Stage:
+        desc: 流水线的一个阶段
+        fields:
+          - { name: name, type: string, desc: 阶段名称 }
+          - { name: type, type: enum, constraint: "`BUILD` `TEST` `DEPLOY` `VERIFY`" }
+          - { name: allow_failure, type: boolean, constraint: "默认 `false`" }
+          - { name: parallel, type: boolean, constraint: "默认 `false`" }

@@ -55,8 +55,8 @@ export function DomainView({ query }: { query: string }) {
         <section className="panel">
           <h2>说明</h2>
           <p className="note">
-            域之间的关系是<strong>描述性</strong>的：每条关系只说两个域之间在发生什么，
-            一句话，讲大意。
+            域之间的关系是<strong>描述性</strong>的：只用一个短关系词说明两个域之间在发生什么，
+            读作「起点域 -关系→ 终点域」。
           </p>
           <p className="note">
             它独立于制品级的关系边声明——那边才有关系名、基数与方向。
@@ -103,8 +103,8 @@ export function DomainView({ query }: { query: string }) {
                 <thead>
                   <tr>
                     <th>起点域</th>
+                    <th>关系</th>
                     <th>终点域</th>
-                    <th>说的是什么</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -125,6 +125,9 @@ export function DomainView({ query }: { query: string }) {
                           </button>
                         </td>
                         <td>
+                          <span className="rel">{relation.relation}</span>
+                        </td>
+                        <td>
                           <button
                             type="button"
                             className="link-button"
@@ -134,7 +137,6 @@ export function DomainView({ query }: { query: string }) {
                             {to.label}
                           </button>
                         </td>
-                        <td className="muted">{relation.desc}</td>
                       </tr>
                     );
                   })}

@@ -47,8 +47,8 @@ export interface DomainSimNode {
 export interface DomainSimEdge {
   source: DomainSimNode;
   target: DomainSimNode;
-  /** 这条关系在说什么——一句描述性的话。 */
-  desc: string;
+  /** 连接两个域的短关系词。 */
+  relation: string;
   slot: number;
   siblings: number;
 }
@@ -102,7 +102,7 @@ export function buildDomainGraph(
     edges.push({
       source,
       target,
-      desc: relation.desc,
+      relation: relation.relation,
       slot: 0,
       siblings: 1,
     });

@@ -4,7 +4,8 @@
 # 写在 schema/edges.yaml 里。
 #
 # 域之间的关系不是这样的。它只说**两个域之间在发生什么**：
-# 一句话，讲大意。它没有关系名，也不谈基数。
+# 一条短关系（一个动词），读作「起点域 -关系-> 终点域」，
+# 例如：产品定义域 -定义-> 数据定义域。它不谈基数。
 #
 # 两者各自独立声明：域关系不从制品关系里聚合出来，
 # 改一条制品级的边，不会牵动这里；写域之间的关系，也不必先有对应的边。
@@ -12,62 +13,33 @@
 # Module 不属于任何域，因此不出现在这里。
 
 relations:
-  - from: requirement
-    to: interface
-    desc: 用户故事最终落到接口与编排上，需求在这里变成可调用的形状。
+  - { from: requirement, to: data, relation: 定义 }
+  - { from: requirement, to: interface, relation: 定义 }
+  - { from: requirement, to: interaction, relation: 定义 }
+  - { from: requirement, to: access, relation: 定义 }
+  - { from: requirement, to: verification, relation: 验收 }
 
-  - from: requirement
-    to: data
-    desc: 需求里提到的数据在这里定形，实体、事件与错误都按它落地。
+  - { from: data, to: interface, relation: 支撑 }
+  - { from: data, to: verification, relation: 验证 }
 
-  - from: requirement
-    to: access
-    desc: 需求里出现的执行者落到角色上，要访问的东西落到权限上。
+  - { from: interface, to: verification, relation: 验证 }
 
-  - from: requirement
-    to: verification
-    desc: 每条需求配一份验收测试，用它证明做出来了没有。
+  - { from: interaction, to: interface, relation: 映射 }
 
-  - from: data
-    to: interface
-    desc: 接口与流程建立在数据之上：流程改变实体，编排组合接口。
+  - { from: code, to: data, relation: 实现 }
+  - { from: code, to: interface, relation: 实现 }
+  - { from: code, to: artifact, relation: 产出 }
+  - { from: code, to: dependency, relation: 依赖 }
 
-  - from: data
-    to: governance
-    desc: 实体与错误受性能、依赖底线约束，形状不能超标。
+  - { from: integration, to: code, relation: 集成 }
+  - { from: integration, to: artifact, relation: 产出 }
+  - { from: integration, to: delivery, relation: 部署 }
+  - { from: integration, to: verification, relation: 执行 }
 
-  - from: data
-    to: verification
-    desc: 实体与错误的形状在这里被检查，字段与约束都要说得清。
+  - { from: delivery, to: access, relation: 授权 }
 
-  - from: interface
-    to: verification
-    desc: 状态转换由转换测试验证，接口由契约测试验证。
+  - { from: performance, to: interface, relation: 约束 }
+  - { from: verification, to: performance, relation: 度量 }
 
-  - from: code
-    to: data
-    desc: 实体与事件在源码里落地，数据找到它的实现。
-
-  - from: code
-    to: interface
-    desc: 接口与流程同样有对应的源码，程序化的那一面落到实现上。
-
-  - from: access
-    to: data
-    desc: 权限要落到具体资源上，能访问什么由实体定义。
-
-  - from: incident
-    to: data
-    desc: 故障波及的是实体与事件，恢复要回到它们的数据定义上。
-
-  - from: delivery
-    to: access
-    desc: 密钥与凭据取用要过权限，部署同样受授权约束。
-
-  - from: delivery
-    to: governance
-    desc: 流水线把约束设成质量关卡，不过关就不放行。
-
-  - from: verification
-    to: governance
-    desc: 基准测试量出的指标回到治理域，成为可追踪的度量。
+  - { from: access, to: data, relation: 授权 }
+  - { from: incident, to: data, relation: 影响 }
