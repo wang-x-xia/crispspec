@@ -280,9 +280,12 @@ test('域间关系独立声明，两端都是已知域', () => {
   }
 });
 
-test('每条域间关系都有一句描述', () => {
+test('每条域间关系都有一个短关系词', () => {
   for (const relation of payload.domainRelations) {
-    assert.ok(relation.desc.length > 0, `域间关系 ${relation.from} → ${relation.to} 没有描述`);
+    assert.ok(
+      relation.relation.length > 0,
+      `域间关系 ${relation.from} → ${relation.to} 没有关系词`,
+    );
   }
 });
 

@@ -232,16 +232,9 @@ edges:
     cardinality: "1 : N"
     meaning: 这份预案调用哪些手册
 
-  # ── 治理域 ──────────────────────────────────────────────────────────
-  - name: CONSTRAINED_BY
-    from: [module, interface, entity]
-    to: constraint
-    direction: one-way
-    cardinality: "N : 1"
-    meaning: 这个制品必须满足哪些底线
-
+  # ── 性能定义域 / 依赖域 ────────────────────────────────────────────────
   - name: MEASURES
-    from: [constraint, benchmark]
+    from: benchmark
     to: metric
     direction: one-way
     cardinality: "N : 1"
@@ -284,7 +277,7 @@ edges:
       - { from: interface, to: role }
       - { from: secret, to: permission }
 
-  # ── 交付域 ──────────────────────────────────────────────────────────
+  # ── 部署域 ──────────────────────────────────────────────────────────
   - name: BUILDS
     from: pipeline
     to: module
@@ -298,13 +291,6 @@ edges:
     direction: one-way
     cardinality: "1 : 1"
     meaning: 部署到哪个环境
-
-  - name: GATES_ON
-    from: pipeline
-    to: constraint
-    direction: one-way
-    cardinality: "1 : N"
-    meaning: 哪些底线是这条流水线的质量关卡
 
   - name: USES_CONFIG
     from: environment
@@ -334,7 +320,7 @@ edges:
     cardinality: "N : N"
     meaning: 需要哪些敏感信息
 
-  # ── 验证域 ──────────────────────────────────────────────────────────
+  # ── 测试域 ──────────────────────────────────────────────────────────
   - name: TESTED_BY
     direction: one-way
     cardinality: "1 : N"
@@ -345,4 +331,3 @@ edges:
       - { from: interface, to: contract-test }
       - { from: process, to: transition-test }
       - { from: module, to: integration-test }
-      - { from: constraint, to: benchmark }

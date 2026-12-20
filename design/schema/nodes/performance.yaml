@@ -1,0 +1,24 @@
+# 性能定义域的节点类型
+#
+# 性能定义域讲的是"性能怎么度量"——
+# 统一的指标口径，以及后续会加入的各种性能方法论。
+
+nodes:
+  - type: metric
+    name: Metric
+    domain: performance
+    id: { prefix: MET, pattern: "MET-\\d+" }
+    doc: performance/metric.md
+    purpose: 度量指标——单位、聚合方式、优化方向
+    fields:
+      - { name: id, type: string, constraint: "MET-\\d+", desc: 唯一标识符 }
+      - { name: name, type: string, constraint: "≤ 80 字符", desc: "描述性——指标名称" }
+      - { name: description, type: string, constraint: "≤ 200 字符", desc: "描述性——一句话说明" }
+      - { name: metric_key, type: string, constraint: snake_case, desc: "唯一度量标识（如 `latency_p99`）" }
+      - { name: unit, type: enum, desc: 度量单位 }
+      - { name: direction, type: enum, constraint: "`LOWER_IS_BETTER` `HIGHER_IS_BETTER`", desc: 优化方向 }
+      - { name: aggregation, type: enum, desc: 默认聚合方式 }
+    enums:
+      unit: [ms, s, req_per_sec, MB, GB, percent, count]
+      direction: [LOWER_IS_BETTER, HIGHER_IS_BETTER]
+      aggregation: [P50, P95, P99, AVERAGE, MAX, MIN, SUM, COUNT]

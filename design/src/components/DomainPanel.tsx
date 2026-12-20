@@ -102,14 +102,14 @@ function RelationGroup({
                 type="button"
                 className="rel-link"
                 onClick={() => onSelect(other.key)}
-                title={relation.desc}
+                title={`${relation.relation} → ${other.label}`}
               >
                 <span className="tgt">
-                  {direction === 'out' ? '→ ' : '← '}
+                  {direction === 'out' ? `-${relation.relation}→ ` : `←${relation.relation}- `}
                   {other.label}
                 </span>
               </button>
-              <p className="rel-meaning">{relation.desc}</p>
+              <p className="rel-meaning">{relation.relation}</p>
             </li>
           );
         })}

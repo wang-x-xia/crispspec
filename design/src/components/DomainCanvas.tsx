@@ -361,7 +361,7 @@ export function DomainCanvas({
               }}
               className="edge"
             >
-              <title>{edge.desc}</title>
+              <title>{`${edge.source.label} -${edge.relation}-> ${edge.target.label}`}</title>
             </path>
           ))}
         </g>
@@ -375,7 +375,7 @@ export function DomainCanvas({
               }}
               className="edge-label domain-edge-label"
             >
-              {shortLabel(edge.desc)}
+              {edge.relation}
             </text>
           ))}
         </g>
@@ -413,18 +413,6 @@ export function DomainCanvas({
 /** A stable key for an edge. */
 function edgeKey(edge: DomainSimEdge): string {
   return `${edge.source.id}->${edge.target.id}`;
-}
-
-/**
- * The short form of a description — what fits on an edge.
- *
- * The full sentence lives in the tooltip and in the detail panel;
- * on the canvas only its first clause is shown.
- */
-function shortLabel(desc: string): string {
-  const clause = desc.split(/[，,——]/)[0].trim();
-  if (clause.length <= 10) return clause;
-  return `${clause.slice(0, 10)}…`;
 }
 
 /** Does the node match the search query? */

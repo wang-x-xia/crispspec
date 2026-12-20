@@ -1,6 +1,6 @@
-# 验证域的节点类型
+# 测试域的节点类型
 #
-# 验证域讲的是"怎么证明这个制品是对的"——
+# 测试域讲的是"怎么证明这个制品是对的"——
 # 每一种测试制品都配对到一种被测制品：测什么，决定用什么测。
 
 nodes:
@@ -122,15 +122,15 @@ nodes:
     domain: verification
     id: { prefix: BM, pattern: "BM-\\d+" }
     doc: test/benchmark.md
-    purpose: 验证 Constraint 的指标是否达标
+    purpose: 验证性能度量是否达标
     fields:
       - { name: id, type: string, constraint: "BM-\\d+", desc: 唯一标识符 }
       - { name: name, type: string, constraint: "≤ 80 字符", desc: "描述性——用例名称" }
       - { name: description, type: string, constraint: "≤ 200 字符", desc: "描述性——一句话说明" }
       - { name: environment, type: enum, desc: 测试环境 }
       - { name: load_profile, type: LoadProfile, desc: 负载配置 }
-      - { name: operator, type: enum, desc: 比较运算符（应与 Constraint.operator 一致） }
-      - { name: threshold, type: number, desc: 阈值（应与 Constraint.threshold 一致） }
+      - { name: operator, type: enum, desc: 比较运算符 }
+      - { name: threshold, type: number, desc: 阈值 }
       - { name: pass_criteria, type: enum, desc: 通过标准 }
     enums:
       environment: [DEV, STAGING, PRODUCTION]

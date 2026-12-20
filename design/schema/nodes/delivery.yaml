@@ -1,7 +1,7 @@
-# 交付域的节点类型
+# 部署域的节点类型
 #
-# 交付域讲的是"部署到哪、配置怎么管"——
-# 环境、流水线、配置项、配置集合、敏感信息。
+# 部署域讲的是"部署到哪、配置怎么管"——
+# 环境、配置项、配置集合、敏感信息。
 # 这一域是全局的，不受单个 Module 管辖。
 
 nodes:
@@ -24,34 +24,6 @@ nodes:
         TESTING: 测试环境——集成测试、QA 验证
         STAGING: 预生产环境——生产环境的镜像
         PRODUCTION: 生产环境——对外服务
-
-  - type: pipeline
-    name: Pipeline
-    domain: delivery
-    id: { prefix: PIPE, pattern: "PIPE-\\d+" }
-    doc: delivery/pipeline.md
-    purpose: 交付流程——从提交到上线的阶段序列、质量关卡、触发条件
-    fields:
-      - { name: id, type: string, constraint: "PIPE-\\d+", desc: 唯一标识符 }
-      - { name: name, type: string, constraint: "≤ 80 字符", desc: "描述性——流水线名称" }
-      - { name: description, type: string, constraint: "≤ 200 字符", desc: "描述性——一句话说明" }
-      - { name: trigger, type: enum, desc: 触发方式 }
-      - { name: stages, type: "list<Stage>", constraint: "≥ 1 个", desc: 阶段序列 }
-    enums:
-      trigger:
-        ON_COMMIT: 每次提交触发
-        ON_PR: PR 更新时触发
-        ON_TAG: Git tag 推送时触发
-        MANUAL: 手动触发
-        SCHEDULED: 定时触发（cron）
-    structs:
-      Stage:
-        desc: 流水线的一个阶段
-        fields:
-          - { name: name, type: string, desc: 阶段名称 }
-          - { name: type, type: enum, constraint: "`BUILD` `TEST` `DEPLOY` `VERIFY`" }
-          - { name: allow_failure, type: boolean, constraint: "默认 `false`" }
-          - { name: parallel, type: boolean, constraint: "默认 `false`" }
 
   - type: configuration
     name: Configuration

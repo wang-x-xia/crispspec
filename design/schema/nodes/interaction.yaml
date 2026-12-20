@@ -1,0 +1,47 @@
+# 交互定义域的节点类型
+#
+# 交互定义域讲的是"一个产品通过哪些方式与使用者交互"——
+# HTTP、命令行（CLI）与 Web 是三种典型的交互方式。
+
+nodes:
+  - type: http
+    name: HTTP
+    domain: interaction
+    id: { prefix: HTTP, pattern: "HTTP-\\d+" }
+    doc: interaction/http.md
+    purpose: HTTP 交互方式——通过 HTTP 接口使用产品
+    fields:
+      - { name: id, type: string, constraint: "HTTP-\\d+", desc: 唯一标识符 }
+      - { name: name, type: string, constraint: "≤ 80 字符", desc: "描述性——交互名称" }
+      - { name: description, type: string, constraint: "≤ 200 字符", desc: "描述性——一句话说明" }
+      - { name: base_url, type: string, constraint: URL, desc: 服务入口地址 }
+      - { name: version, type: string, constraint: semver, desc: 交互版本 }
+      - { name: auth_required, type: boolean, desc: 是否需要认证 }
+
+  - type: cli
+    name: CLI
+    domain: interaction
+    id: { prefix: CLI, pattern: "CLI-\\d+" }
+    doc: interaction/cli.md
+    purpose: 命令行交互方式——通过终端命令使用产品
+    fields:
+      - { name: id, type: string, constraint: "CLI-\\d+", desc: 唯一标识符 }
+      - { name: name, type: string, constraint: "≤ 80 字符", desc: "描述性——交互名称" }
+      - { name: description, type: string, constraint: "≤ 200 字符", desc: "描述性——一句话说明" }
+      - { name: command, type: string, constraint: "命令名（如 `crispspec`）", desc: 主命令名 }
+      - { name: version, type: string, constraint: semver, desc: 交互版本 }
+      - { name: interactive, type: boolean, desc: 是否支持交互式终端 }
+
+  - type: web
+    name: Web
+    domain: interaction
+    id: { prefix: WEB, pattern: "WEB-\\d+" }
+    doc: interaction/web.md
+    purpose: Web 交互方式——通过浏览器页面使用产品
+    fields:
+      - { name: id, type: string, constraint: "WEB-\\d+", desc: 唯一标识符 }
+      - { name: name, type: string, constraint: "≤ 80 字符", desc: "描述性——交互名称" }
+      - { name: description, type: string, constraint: "≤ 200 字符", desc: "描述性——一句话说明" }
+      - { name: route, type: string, constraint: "页面路径（如 `/login`）", desc: 入口路径 }
+      - { name: version, type: string, constraint: semver, desc: 交互版本 }
+      - { name: responsive, type: boolean, desc: 是否支持响应式布局 }

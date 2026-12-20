@@ -77,17 +77,23 @@
 | **产品定义域** | 用户视角的产品定义 | 用户要什么？怎么拆成可交付的单元？ |
 | **数据定义域** | 数据形状 | 数据长什么样？实体、事件与错误怎么定义？ *(Module 内部域)* |
 | **接口定义域** | 程序化定义 | 对外提供哪些接口？流程与状态怎么走？ *(Module 内部域)* |
+| **交互定义域** | 产品交互方式 | 产品通过哪些方式与使用者交互？HTTP、命令行还是 Web？ |
 | **代码域** | 实现映射 | 代码在哪个仓库？逻辑制品怎么映射到物理代码？ *(Module 内部域)* |
+| **产物域** | 工程产物 | 工程中会产出哪些产物？（暂不定义制品） |
 | **故障域** | 故障与恢复 | 出了什么事？怎么恢复？ *(Module 内部域)* |
-| **治理域** | 约束与依赖 | 性能底线是什么？用了哪些第三方依赖？ |
+| **集成域** | 持续集成 | 代码怎么持续集成？流水线怎么定义？ |
+| **部署域** | 环境与配置 | 部署到哪？配置怎么管？ |
+| **性能定义域** | 性能与度量口径 | 性能怎么度量？指标口径是什么？ |
+| **依赖域** | 第三方依赖 | 用了哪些第三方依赖？ |
+| **运营域** | 持续运营 | 软件定义和实现之后，怎么持续运营？（暂不定义制品） |
 | **访问控制域** | 身份与授权 | 谁能访问什么？权限怎么判定？ |
-| **交付域** | 环境与配置 | 部署到哪？配置怎么管？ |
-| **验证域** | 行为证明 | 怎么证明这个制品是对的？ |
+| **测试域** | 行为证明 | 怎么证明这个制品是对的？ |
 
-> **Module** 不属于任何域——它是跨域的组织容器，类似文件夹，将数据定义域、接口定义域、代码域和故障域的制品按服务边界分组。它不推进任何一步，也不归属任何域；它与域的关系只体现在边上：由于模块会随项目演进经历拆分与合并，Module 与 Repository 之间存在 M:N 映射——同一 Module 的代码可能散布在多个 Repository 中，同一 Repository 也可能包含多个 Module 的代码。所有非需求、非治理的制品都通过 `CONTAINS` 边归属于某个 Module。
+> **Module** 不属于任何域——它是跨域的组织容器，类似文件夹，将数据定义域、接口定义域、代码域和故障域的制品按服务边界分组。它不推进任何一步，也不归属任何域；它与域的关系只体现在边上：由于模块会随项目演进经历拆分与合并，Module 与 Repository 之间存在 M:N 映射——同一 Module 的代码可能散布在多个 Repository 中，同一 Repository 也可能包含多个 Module 的代码。所有非需求、非性能、非依赖的制品都通过 `CONTAINS` 边归属于某个 Module。
 
 每个域为什么这样切、边界在哪，写在 [`content/domains/`](../content/domains/) 的域说明里；
 域与域之间的完整关系见[域关系图](#/domains)——那份关系是**描述性**的，
+只用一条短关系说明两个域之间在发生什么（如「产品定义域 -定义-> 数据定义域」），
 独立声明在 [`schema/domain-relations.yaml`](../schema/domain-relations.yaml) 里，
 不从制品级的关系边聚合而来。
 
@@ -211,7 +217,8 @@ Requirement ──── DESCRIBED_BY ────▶ 多个 Business Concept
 
 | 阶段 | 回答什么 |
 |------|---------|
-| 治理约束 | 底线是什么？依赖了谁？ |
+| 性能定义 | 性能怎么度量？ |
+| 依赖管理 | 用了哪些第三方依赖？ |
 | 访问控制 | 谁能访问什么？ |
 
 > "语义对齐"曾经是主线上的一个独立阶段，但它其实不交付任何制品——
@@ -230,13 +237,22 @@ Requirement ──── DESCRIBED_BY ────▶ 多个 Business Concept
 
 ```mermaid
 graph LR
-    RD["产品定义域"] -->|IMPLEMENTED_BY| BD["接口定义域"]
-    BD -->|USES_TYPE / TRANSITIONS / LISTENS_TO| DD["数据定义域"]
-    RD -->|ACTED_BY| AC["访问控制域"]
-    BD -->|AUTHORIZED_BY| AC
-    GD["治理域"] -->|CONSTRAINED_BY| DD & BD
-    DL["环境与配置域"] -->|BUILDS| BD
-    DL -->|GATES_ON| GD
+    RD["产品定义域"] -->|定义| DD["数据定义域"]
+    RD -->|定义| BD["接口定义域"]
+    RD -->|定义| ID["交互定义域"]
+    RD -->|定义| AC["访问控制域"]
+    RD -->|定义| PD["性能定义域"]
+    RD -->|定义| OD["运营域"]
+    RD -->|验收| VD["测试域"]
+    DD -->|支撑| BD
+    CD["代码域"] -->|依赖| DEP["依赖域"]
+    ED["集成域"] -->|集成| CD
+    ED -->|产出| AD["产物域"]
+    ED -->|部署| DL["部署域"]
+    PD -->|约束| BD
+    AC -->|授权| DD
+    OD -->|管理| INC["故障域"]
+    OD -->|管理| DL
 ```
 
 ### 完整制品关系
@@ -285,8 +301,17 @@ graph TD
         MOD -->|CONTAINS| INC & RB & PB
     end
 
-    subgraph governance["治理域"]
-        CON["Constraint"] -->|MEASURES| MET["Metric"]
+    subgraph interaction["交互定义域"]
+        HTTP["HTTP"]
+        CLI["CLI"]
+        WEB["Web"]
+    end
+
+    subgraph performance["性能定义域"]
+        MET["Metric"]
+    end
+
+    subgraph dependency["依赖域"]
         DEP["Dependency"]
     end
 
@@ -294,8 +319,12 @@ graph TD
         ROLE["Role"] -->|HAS_PERMISSION| PERM["Permission"]
     end
 
-    subgraph delivery["环境与配置域"]
-        PIPE["Pipeline"] -->|DEPLOYS_TO| ENV["Environment"]
+    subgraph integration["集成域"]
+        PIPE["Pipeline"]
+    end
+
+    subgraph delivery["部署域"]
+        ENV["Environment"]
         ENV -->|USES_CONFIG| CSET["Config Set"]
         CSET -->|OVERRIDES| CONF["Configuration"]
         SEC["Secret"]
@@ -324,15 +353,15 @@ graph TD
     REQ -->|ACTED_BY| ROLE
     API -->|AUTHORIZED_BY| ROLE
 
-    %% → 治理
+    %% → 依赖
     module_boundary -->|DEPENDS_ON| DEP
 
     %% → 故障域
     INC -->|AFFECTS| ENT
 
-    %% 交付
+    %% 集成
     PIPE -->|BUILDS| module_boundary
-    PIPE -->|GATES_ON| CON
+    PIPE -->|DEPLOYS_TO| ENV
 ```
 
 ### 测试配对
@@ -344,7 +373,7 @@ graph TD
 | Module | Integration Test | 模块间交互 |
 | Interface | Contract Test | 接口契约 |
 | Process | Transition Test | 状态转换 |
-| Constraint | Benchmark | 指标达标 |
+| Metric | Benchmark | 指标达标 |
 
 ---
 

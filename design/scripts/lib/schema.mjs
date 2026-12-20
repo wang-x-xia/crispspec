@@ -245,22 +245,23 @@ export function loadSchema() {
   const sharedTypeNames = new Set(sharedTypes.map((type) => type.name));
 
   // ── Domain relations ───────────────────────────────────────────────
-  // 域之间的关系是描述性的：起点、终点，加一句话。
+  // 域之间的关系是描述性的：起点、终点，加一条短关系（一个动词）。
+  // 读作「起点域 -关系-> 终点域」。
   // 它与制品级的关系边各自独立声明，不互相派生。
   const domainRelations = [];
   for (const raw of domainRelationFile.relations ?? []) {
     const from = raw?.from === undefined ? '' : String(raw.from);
     const to = raw?.to === undefined ? '' : String(raw.to);
-    const desc = raw?.desc === undefined ? '' : String(raw.desc);
+    const relation = raw?.relation === undefined ? '' : String(raw.relation);
     if (!from || !to) {
       fail('域关系缺少起点或终点');
       continue;
     }
-    if (!desc) {
-      fail(`域关系 ${from} → ${to} 没有描述`);
+    if (!relation) {
+      fail(`域关系 ${from} → ${to} 没有关系词`);
       continue;
     }
-    domainRelations.push({ from, to, desc });
+    domainRelations.push({ from, to, relation });
   }
   for (const relation of domainRelations) {
     if (!domainKeys.has(relation.from)) {

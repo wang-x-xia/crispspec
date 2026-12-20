@@ -59,7 +59,7 @@ npm run lint      # ESLint
 |---|---|---|
 | **节点** | 一种制品的结构——字段、枚举、子结构、ID 规则 | `design/schema/nodes/` |
 | **边** | 一种关系的定义——连的是谁、单向还是双向、边自己带什么 | `design/schema/edges.yaml` |
-| **域关系** | 两个域之间在发生什么——描述性的，一句话 | `design/schema/domain-relations.yaml` |
+| **域关系** | 两个域之间在发生什么——描述性的，一条短关系 | `design/schema/domain-relations.yaml` |
 | **来龙去脉** | 每种制品为什么存在、怎么用、经历过什么 | `design/content/` 每个节点一份文档 |
 
 ### 2. 结构化的 metadata 放在 YAML 里
@@ -168,8 +168,9 @@ className={clsx('phase-row', selected && 'active')}
 域之间的关系与制品关系**各自独立声明**：
 制品关系精确（关系名、基数、方向），域关系描述性（只说两个域之间在发生什么）。
 
-改 `design/schema/domain-relations.yaml` 就行——写 `from`、`to`、`desc`。
-不写关系名，不谈基数；也不从制品关系里聚合。
+改 `design/schema/domain-relations.yaml` 就行——写 `from`、`to`、`relation`。
+`relation` 是一个短关系词，读作「起点域 -关系-> 终点域」（如「产品定义域 -定义-> 数据定义域」）。
+不谈基数；也不从制品关系里聚合。
 
 ### 改主线
 

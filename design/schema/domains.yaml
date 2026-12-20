@@ -26,11 +26,23 @@ domains:
     color: "#f59e0b"
     doc: domains/interface.md
 
+  interaction:
+    label: 交互定义域
+    question: 产品通过哪些方式与使用者交互？HTTP、命令行还是 Web？
+    color: "#14b8a6"
+    doc: domains/interaction.md
+
   code:
     label: 代码域
     question: 代码在哪个仓库？逻辑制品怎么映射到物理代码？
     color: "#a855f7"
     doc: domains/code.md
+
+  artifact:
+    label: 产物域
+    question: 工程中会产出哪些产物？
+    color: "#8b5cf6"
+    doc: domains/artifact.md
 
   incident:
     label: 故障域
@@ -38,11 +50,35 @@ domains:
     color: "#ef4444"
     doc: domains/incident.md
 
-  governance:
-    label: 治理域
-    question: 性能底线是什么？用了哪些第三方依赖？
+  integration:
+    label: 集成域
+    question: 代码怎么持续集成？流水线怎么定义？
+    color: "#0ea5e9"
+    doc: domains/integration.md
+
+  delivery:
+    label: 部署域
+    question: 部署到哪？配置怎么管？
+    color: "#ec4899"
+    doc: domains/delivery.md
+
+  performance:
+    label: 性能定义域
+    question: 性能怎么度量？指标口径是什么？
     color: "#06b6d4"
-    doc: domains/governance.md
+    doc: domains/performance.md
+
+  dependency:
+    label: 依赖域
+    question: 用了哪些第三方依赖？
+    color: "#64748b"
+    doc: domains/dependency.md
+
+  operation:
+    label: 运营域
+    question: 软件定义和实现之后，怎么持续运营？
+    color: "#10b981"
+    doc: domains/operation.md
 
   access:
     label: 访问控制域
@@ -50,15 +86,8 @@ domains:
     color: "#f97316"
     doc: domains/access.md
 
-  delivery:
-    label: 交付域
-    question: 部署到哪？配置怎么管？
-    color: "#ec4899"
-    doc: domains/delivery.md
-
   verification:
-    label: 验证域
+    label: 测试域
     question: 怎么证明这个制品是对的？
     color: "#84cc16"
     doc: domains/verification.md
-

@@ -71,7 +71,7 @@ for (const artifact of artifacts) {
  * 域间关系——独立声明的描述性关系。
  *
  * 它们不从制品级的关系边聚合而来：精确的说法在 edges.yaml 里，
- * 这里只说两个域之间在发生什么。
+ * 这里只用一个短关系词说两个域之间在发生什么。
  */
 export const domainRelations: DomainRelation[] = content.domainRelations;
 
@@ -117,13 +117,18 @@ export function docGroupLabel(group: string): string {
     requirement: '产品定义域',
     data: '数据定义域',
     interface: '接口定义域',
+    interaction: '交互定义域',
+    artifact: '产物域',
     code: '代码域',
     module: 'Module',
-    governance: '治理域',
+    integration: '集成域',
+    delivery: '部署域',
+    performance: '性能定义域',
+    dependency: '依赖域',
+    operation: '运营域',
     access: '访问控制域',
-    delivery: '交付域',
     incident: '故障域',
-    test: '验证域',
+    test: '测试域',
   };
   return labels[group] ?? group;
 }
