@@ -17,29 +17,21 @@ relations:
   - { from: requirement, to: interface, relation: 定义 }
   - { from: requirement, to: interaction, relation: 定义 }
   - { from: requirement, to: access, relation: 定义 }
+  - { from: requirement, to: performance, relation: 定义 }
+  - { from: requirement, to: operation, relation: 定义 }
   - { from: requirement, to: verification, relation: 验收 }
 
   - { from: data, to: interface, relation: 支撑 }
-  - { from: data, to: verification, relation: 验证 }
 
-  - { from: interface, to: verification, relation: 验证 }
-
-  - { from: interaction, to: interface, relation: 映射 }
-
-  - { from: code, to: data, relation: 实现 }
-  - { from: code, to: interface, relation: 实现 }
-  - { from: code, to: artifact, relation: 产出 }
   - { from: code, to: dependency, relation: 依赖 }
 
   - { from: integration, to: code, relation: 集成 }
   - { from: integration, to: artifact, relation: 产出 }
   - { from: integration, to: delivery, relation: 部署 }
-  - { from: integration, to: verification, relation: 执行 }
-
-  - { from: delivery, to: access, relation: 授权 }
 
   - { from: performance, to: interface, relation: 约束 }
-  - { from: verification, to: performance, relation: 度量 }
 
   - { from: access, to: data, relation: 授权 }
-  - { from: incident, to: data, relation: 影响 }
+
+  - { from: operation, to: incident, relation: 管理 }
+  - { from: operation, to: delivery, relation: 管理 }

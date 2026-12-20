@@ -74,6 +74,12 @@ domains:
     color: "#64748b"
     doc: domains/dependency.md
 
+  operation:
+    label: 运行域
+    question: 软件定义和实现之后，怎么持续运行？
+    color: "#10b981"
+    doc: domains/operation.md
+
   access:
     label: 访问控制域
     question: 谁能访问什么？权限怎么判定？
