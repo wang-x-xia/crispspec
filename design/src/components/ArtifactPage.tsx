@@ -1,4 +1,4 @@
-import { artifactById, content, docById, domainColor, phaseById, relationTypes } from '../data';
+import { artifactById, content, docById, domainColor, stageById, taskById, relationTypes } from '../data';
 import { Markdown } from './Markdown';
 
 /** The full page of one artifact type. */
@@ -19,7 +19,8 @@ export function ArtifactPage({ type }: { type: string }) {
   }
 
   const doc = docById.get(artifact.definition);
-  const phase = artifact.phase ? phaseById.get(artifact.phase) : undefined;
+  const task = artifact.task ? taskById.get(artifact.task) : undefined;
+  const stage = artifact.stage ? stageById.get(artifact.stage) : undefined;
   const domain = content.domains.find((item) => item.key === artifact.domain);
 
   return (
@@ -45,9 +46,14 @@ export function ArtifactPage({ type }: { type: string }) {
               {artifact.domainLabel}
             </span>
             <span className="badge mono">{artifact.idPattern}</span>
-            {phase && (
+            {stage && (
               <span className="badge">
-                {phase.label}
+                {stage.label}
+              </span>
+            )}
+            {task && (
+              <span className="badge">
+                {task.label}
               </span>
             )}
             {artifact.lateral && <span className="badge">横切</span>}
@@ -78,7 +84,7 @@ export function ArtifactPage({ type }: { type: string }) {
                   <td className="mono name">{field.name}</td>
                   <td className="mono">{field.type}</td>
                   <td className="mono constraint">{field.constraint}</td>
-                  <td>{field.description}</td>
+                  <td>{field.desc}</td>
                 </tr>
               ))}
             </tbody>
@@ -115,22 +121,23 @@ export function ArtifactPage({ type }: { type: string }) {
           {artifact.structs.map((struct) => (
             <article key={struct.name} className="enum-card">
               <h3>{struct.name}</h3>
+              {struct.desc && <p className="muted small">{struct.desc}</p>}
               <table className="grid compact">
                 <thead>
                   <tr>
-                    {struct.columns.map((column) => (
-                      <th key={column}>{column}</th>
-                    ))}
+                    <th>字段</th>
+                    <th>类型</th>
+                    <th>约束</th>
+                    <th>说明</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {struct.rows.map((row, index) => (
-                    <tr key={`${struct.name}-${index}`}>
-                      {row.map((cell, cellIndex) => (
-                        <td key={`${index}-${cellIndex}`} className={cellIndex === 0 ? 'mono name' : undefined}>
-                          {cell}
-                        </td>
-                      ))}
+                  {struct.fields.map((field) => (
+                    <tr key={field.name}>
+                      <td className="mono name">{field.name}</td>
+                      <td className="mono">{field.type}</td>
+                      <td className="mono constraint">{field.constraint}</td>
+                      <td>{field.desc}</td>
                     </tr>
                   ))}
                 </tbody>

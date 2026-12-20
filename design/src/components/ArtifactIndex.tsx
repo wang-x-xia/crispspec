@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import * as ToggleGroup from '@radix-ui/react-toggle-group';
 
-import { artifacts, domains, phaseById } from '../data';
+import { artifacts, domains, stageById, taskById } from '../data';
 
 /** The index of every artifact type. */
 export function ArtifactIndex({ query }: { query: string }) {
@@ -73,7 +73,8 @@ export function ArtifactIndex({ query }: { query: string }) {
               </h2>
               <div className="card-grid">
                 {list.map((artifact) => {
-                  const phase = artifact.phase ? phaseById.get(artifact.phase) : undefined;
+                  const task = artifact.task ? taskById.get(artifact.task) : undefined;
+                  const stage = artifact.stage ? stageById.get(artifact.stage) : undefined;
                   return (
                     <a key={artifact.id} className="artifact-card" href={`#/artifact/${artifact.id}`}>
                       <div className="card-head">
@@ -84,7 +85,8 @@ export function ArtifactIndex({ query }: { query: string }) {
                       <div className="card-foot">
                         <span>{artifact.fields.length} 字段</span>
                         <span>{artifact.outgoing.length + artifact.incoming.length} 关系</span>
-                        {phase && <span>{phase.label}</span>}
+                        {stage && <span>{stage.label}</span>}
+                        {task && <span>{task.label}</span>}
                       </div>
                     </a>
                   );

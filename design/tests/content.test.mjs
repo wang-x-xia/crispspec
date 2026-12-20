@@ -7,23 +7,24 @@
  *
  * These tests check that the three agree — and that they hold together:
  * every node has a document, every edge points at nodes that exist, every
- * artifact is produced by exactly one phase of the mainline.
+ * artifact is produced by exactly one task of the mainline, and every
+ * connection of the mainline is a real relation.
  */
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { buildContent } from '../scripts/lib/build.mjs';
-import { MAINLINE } from '../src/mainline/plan.ts';
+import { CONNECTIONS, STAGES, TASKS, connectionKind } from '../src/mainline/plan.ts';
 
 const { payload, problems } = buildContent();
 
 /** The edges of the graph, as "source|target|relation". */
 const edgeKeys = new Set(payload.edges.map((edge) => `${edge.source}|${edge.target}|${edge.relation}`));
 
-/** Which phase delivers an artifact first — that phase owns it. */
-function owningPhase(artifactId) {
-  return MAINLINE.find((phase) => phase.outputs.includes(artifactId));
+/** Which task delivers an artifact first — that task owns it. */
+function owningTask(artifactId) {
+  return TASKS.find((task) => task.outputs.some((output) => output.id === artifactId));
 }
 
 test('内容编译没有发现问题', () => {
@@ -128,92 +129,151 @@ test('id 字段的约束与节点的 ID 模式一致', () => {
 
 // ── The mainline ─────────────────────────────────────────────────────
 
-test('每种节点恰好归属于一个主线阶段', () => {
+test('每个任务都属于一个阶段', () => {
+  const inStage = new Set(STAGES.flatMap((stage) => stage.tasks.map((task) => task.id)));
+  assert.equal(inStage.size, TASKS.length);
+  for (const task of TASKS) {
+    assert.ok(inStage.has(task.id), `任务 ${task.id} 不属于任何阶段`);
+  }
+});
+
+test('每种节点恰好归属于一个主线任务', () => {
   for (const artifact of payload.artifacts) {
-    const phase = owningPhase(artifact.id);
-    assert.ok(phase, `节点 ${artifact.id} 不归属任何阶段`);
+    const task = owningTask(artifact.id);
+    assert.ok(task, `节点 ${artifact.id} 不归属任何任务`);
   }
 });
 
 test('主线不重不漏地串起全部节点', () => {
   const seen = new Set();
-  for (const phase of MAINLINE) {
-    for (const id of phase.outputs) {
-      if (seen.has(id)) continue;
-      seen.add(id);
+  for (const task of TASKS) {
+    for (const output of task.outputs) {
+      if (seen.has(output.id)) continue;
+      seen.add(output.id);
     }
   }
   assert.equal(seen.size, payload.artifacts.length);
 });
 
-test('每个阶段的输入都由某个阶段产出', () => {
-  const produced = new Set(MAINLINE.flatMap((phase) => phase.outputs));
-  for (const phase of MAINLINE) {
-    for (const id of phase.inputs) {
-      assert.ok(produced.has(id), `${phase.id} 的输入 ${id} 没有被任何阶段产出`);
+test('每个任务的输入都由某个任务产出', () => {
+  const produced = new Set(TASKS.flatMap((task) => task.outputs.map((output) => output.id)));
+  for (const task of TASKS) {
+    for (const input of task.inputs) {
+      assert.ok(produced.has(input.id), `${task.id} 的输入 ${input.id} 没有被任何任务产出`);
     }
   }
 });
 
-test('输入只能来自自己或更早的阶段', () => {
-  const index = new Map(MAINLINE.map((phase, position) => [phase.id, position]));
+test('输入只能来自自己或更早的任务', () => {
+  const index = new Map(TASKS.map((task, position) => [task.id, position]));
   const producer = new Map();
-  for (const phase of MAINLINE) {
-    for (const id of phase.outputs) {
-      if (!producer.has(id)) producer.set(id, phase.id);
+  for (const task of TASKS) {
+    for (const output of task.outputs) {
+      if (!producer.has(output.id)) producer.set(output.id, task.id);
     }
   }
-  for (const phase of MAINLINE) {
-    for (const id of phase.inputs) {
-      const from = producer.get(id);
-      if (from === phase.id) continue;
-      if (MAINLINE[index.get(from)].lateral) continue;
+  const lateral = new Set(
+    STAGES.filter((stage) => stage.lateral).flatMap((stage) => stage.tasks.map((task) => task.id)),
+  );
+  for (const task of TASKS) {
+    for (const input of task.inputs) {
+      const from = producer.get(input.id);
+      assert.ok(from, `${task.id} 的输入 ${input.id} 没有产出它的任务`);
+      if (from === task.id) continue;
+      // 横切关注点的产出是早已备好的东西——用到的时候它早就在那儿。
+      if (lateral.has(from)) continue;
       assert.ok(
-        index.get(from) < index.get(phase.id),
-        `${phase.id} 的输入 ${id} 由后面的阶段 ${from} 产出`,
+        index.get(from) < index.get(task.id),
+        `${task.id} 的输入 ${input.id} 由后面的任务 ${from} 产出`,
       );
     }
   }
 });
 
-test('既是输入又是产出的节点归在自己那个阶段', () => {
-  for (const phase of MAINLINE) {
-    const both = phase.inputs.filter((id) => phase.outputs.includes(id));
-    for (const id of both) {
-      assert.ok(phase.inputs.includes(id), `${phase.id} 的 ${id} 不在输入里`);
-      assert.ok(phase.outputs.includes(id), `${phase.id} 的 ${id} 不在产出里`);
+test('制品归在第一个产出它的任务', () => {
+  for (const artifact of payload.artifacts) {
+    const producers = TASKS.filter((task) => task.outputs.some((output) => output.id === artifact.id));
+    assert.ok(producers.length > 0, `节点 ${artifact.id} 没有被任何任务产出`);
+    assert.equal(
+      owningTask(artifact.id).id,
+      producers[0].id,
+      `节点 ${artifact.id} 没有归在第一个产出它的任务上`,
+    );
+  }
+});
+
+test('一件制品既在输入又在产出里，说明它可以提前准备', () => {
+  for (const task of TASKS) {
+    for (const output of task.outputs) {
+      if (!task.inputs.some((input) => input.id === output.id)) continue;
+      const owner = owningTask(output.id);
+      // 归属的是第一个产出它的任务——可能更早：它早已备好，到此已经就位。
+      assert.ok(
+        owner.id === task.id || TASKS.indexOf(owner) < TASKS.indexOf(task),
+        `${task.id} 的 ${output.id} 归在了一个更靠后的任务 ${owner.id}`,
+      );
     }
   }
 });
 
-test('每条主线交接都是真实存在的关系边', () => {
-  for (const phase of MAINLINE) {
-    const scope = new Set([...phase.inputs, ...phase.outputs]);
-    for (const handoff of phase.handoff) {
-      const key = `${handoff.source}|${handoff.target}|${handoff.relation}`;
-      assert.equal(edgeKeys.has(key), true, `${phase.id} 的交接 ${key} 不是真实的关系边`);
-      assert.ok(scope.has(handoff.source), `${phase.id} 的交接起点 ${handoff.source} 不在输入或产出里`);
-      assert.ok(scope.has(handoff.target), `${phase.id} 的交接终点 ${handoff.target} 不在输入或产出里`);
-    }
+test('每条连接都是真实存在的关系边', () => {
+  for (const connection of CONNECTIONS) {
+    const key = `${connection.source}|${connection.target}|${connection.relation}`;
+    assert.equal(edgeKeys.has(key), true, `连接 ${key} 不是真实的关系边`);
   }
 });
 
-test('每条内部接线都是真实存在的关系边，且两端都是本阶段的产出', () => {
-  for (const phase of MAINLINE) {
-    for (const wire of phase.wiring) {
-      const key = `${wire.source}|${wire.target}|${wire.relation}`;
-      assert.equal(edgeKeys.has(key), true, `${phase.id} 的接线 ${key} 不是真实的关系边`);
-      assert.ok(phase.outputs.includes(wire.source), `${phase.id} 的接线起点 ${wire.source} 不是本阶段的产出`);
-      assert.ok(phase.outputs.includes(wire.target), `${phase.id} 的接线终点 ${wire.target} 不是本阶段的产出`);
-    }
+test('连接的两端都是已知制品', () => {
+  const ids = new Set(payload.artifacts.map((artifact) => artifact.id));
+  for (const connection of CONNECTIONS) {
+    assert.ok(ids.has(connection.source), `连接的起点 ${connection.source} 不是已知制品`);
+    assert.ok(ids.has(connection.target), `连接的终点 ${connection.target} 不是已知制品`);
   }
 });
 
-test('横切阶段不产出新节点', () => {
-  for (const phase of MAINLINE.filter((item) => item.lateral)) {
-    assert.ok(phase.outputs.length > 0, `横切阶段 ${phase.id} 应当有产出`);
-    for (const id of phase.outputs) {
-      assert.ok(phase.inputs.includes(id), `横切阶段 ${phase.id} 的产出 ${id} 不在它的输入里`);
+test('连接覆盖了体系里的每一条关系边', () => {
+  const declared = new Set(
+    CONNECTIONS.map((connection) => `${connection.source}|${connection.target}|${connection.relation}`),
+  );
+  for (const edge of payload.edges) {
+    const key = `${edge.source}|${edge.target}|${edge.relation}`;
+    assert.ok(declared.has(key), `关系边 ${key} 没有出现在主线的连接里`);
+  }
+});
+
+test('每条连接都说得清它是什么类别', () => {
+  for (const connection of CONNECTIONS) {
+    const kind = connectionKind(connection);
+    assert.ok(
+      ['flow', 'feedback', 'semantic', 'lateral', 'wiring'].includes(kind),
+      `连接 ${connection.relation} 的类别不对`,
+    );
+  }
+});
+
+test('内部接线的两端都归在同一个任务', () => {
+  for (const connection of CONNECTIONS) {
+    if (connectionKind(connection) !== 'wiring') continue;
+    const from = owningTask(connection.source);
+    const to = owningTask(connection.target);
+    assert.ok(from, `接线的起点 ${connection.source} 没有产出它的任务`);
+    assert.ok(to, `接线的终点 ${connection.target} 没有产出它的任务`);
+    assert.equal(from.id, to.id, `接线 ${connection.relation} 的两端不在同一个任务里`);
+  }
+});
+
+test('横切任务不产出新节点', () => {
+  const lateral = new Set(
+    STAGES.filter((stage) => stage.lateral).flatMap((stage) => stage.tasks.map((task) => task.id)),
+  );
+  for (const task of TASKS) {
+    if (!lateral.has(task.id)) continue;
+    assert.ok(task.outputs.length > 0, `横切任务 ${task.id} 应当有产出`);
+    for (const output of task.outputs) {
+      assert.ok(
+        task.inputs.some((input) => input.id === output.id),
+        `横切任务 ${task.id} 的产出 ${output.id} 不在它的输入里`,
+      );
     }
   }
 });

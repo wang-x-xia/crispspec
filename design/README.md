@@ -56,7 +56,7 @@ content/**/*.md   ┘
 
 3. **主线是代码，不是配置。** 开发主线写在 `src/mainline/plan.ts`，
    由 `src/mainline/Mainline.tsx` 画出来。配置文件的表达力不够用——
-   主线怎么分组、怎么标注、怎么展开，还在演进。
+   主线怎么分组、怎么标注、怎么连，还在演进。
 
 ## 体系不变量
 
@@ -68,10 +68,10 @@ content/**/*.md   ┘
 - 每条边的两端都是已知节点；同一对节点之间只有一个关系名（归属 `CONTAINS` 除外）
 - 每条域间关系都有短关系词，两端都是已知域，同一对域只声明一次
 - 字段表里不出现指向其它节点的引用字段（关系是外置的）
-- 每种节点恰好归属于一个主线阶段（归给第一个产出它的阶段）
-- 每个主线输入都真的被某个阶段产出，且不晚于消费它的阶段
-- 每条主线交接与内部接线都是真实存在的关系边
-- 横切阶段不产出新节点（产出 ⊆ 输入）
+- 每种节点恰好归属于一个主线任务（归给第一个产出它的任务）
+- 每个主线输入都真的被某个任务产出，且不晚于消费它的任务
+- 每条主线连接都是真实存在的关系边，且覆盖了体系里的每一条边
+- 横切任务不产出新节点（产出 ⊆ 输入）
 - 文档内部的相对链接都指向存在的文件
 
 `npm test` 会再查一遍同样的事，并额外检查主线与 schema 是否对得上。
@@ -89,8 +89,8 @@ content/**/*.md   ┘
 | `@radix-ui/react-select` | 体系图侧栏的布局算法 |
 | `@radix-ui/react-tooltip` | 图标按钮的说明 |
 | `@radix-ui/react-icons` | 全部图标（**不用 Unicode 字形当图标**） |
-| `d3-force` | 体系的力导向布局（`src/graph/layout.ts`） |
-| `d3-zoom` / `d3-drag` | 体系图的平移、缩放、拖拽（`src/components/GraphCanvas.tsx`） |
+| `d3-force` | 体系的力导向布局（`src/graph/layout.ts`）与主线的布局（`src/graph/mainline-layout.ts`） |
+| `d3-zoom` / `d3-drag` | 体系图的平移、缩放、拖拽（`src/components/GraphCanvas.tsx`）；主线流程图的平移与缩放（`src/mainline/Mainline.tsx`） |
 | `clsx` | 组合 `className` |
 | `marked` | 构建时把 Markdown 渲染成 HTML |
 | `mermaid` | 文档里的图 |
@@ -104,7 +104,7 @@ content/**/*.md   ┘
 | 概览 | `#/` | 愿景、域模型、节点总览（带用途）、主线一览 |
 | 体系图 | `#/graph` | 节点全景关系图，可筛选、可搜索、可聚焦 |
 | 域关系 | `#/domains` | 域之间的关系图与关系表——独立声明的描述性关系 |
-| 开发主线 | `#/mainline` | 从意图到运维的纵向链路：每一步的输入、产出、交接与接线 |
+| 开发主线 | `#/mainline` | 分级流程图：阶段与任务两级，任务之间按真实的关系边连成一张网 |
 | 制品 | `#/artifacts` | 节点清单 → 单品详情（字段 / 枚举 / 子结构 / 关系 / 全文） |
 | 文档 | `#/docs` | 全部说明文档，带目录 |
 
@@ -118,8 +118,9 @@ content/**/*.md   ┘
    至少有 `## 目标`，讲清楚它为什么存在、怎么用（暂时不写样例）。
 4. 在 `content/domains/<domain>.md` 里把它点一遍——
    域的说明文档必须提到域内的每一种制品（构建会查）。
-5. 在 `src/mainline/plan.ts` 里把它放进某个阶段的 `outputs`，
-   需要在这一步消费的还要写进 `inputs`；再写清交接边。
+5. 在 `src/mainline/plan.ts` 里把它放进某个任务的 `outputs`，
+   需要在这一步消费的还要写进 `inputs`（并写一句它在这里起什么作用）；
+   再在 `CONNECTIONS` 里写清它与别人的关系边。
 6. `npm run build` —— 不一致会在这里报错。
 
 ## 加一种关系
@@ -141,5 +142,13 @@ content/**/*.md   ┘
 
 ## 改主线
 
-主线在 `src/mainline/plan.ts` 里——它就是一段普通的 TypeScript。
+主线在 `src/mainline/plan.ts` 里——它就是一段普通的 TypeScript，分三级：
+
+- **阶段**（`STAGES`）—— 一大块工作
+- **任务**（阶段里的 `tasks`）—— 阶段里一个可交付的步骤，
+  带 `inputs` / `outputs`（每一项都有一句角色说明）
+- **连接**（`CONNECTIONS`）—— 制品与制品之间真实存在的关系边，
+  它把两个任务连起来；类别由 `connectionKind` 自动判定
+
 改完跑 `npm test`：主线与 schema 对不上，测试会告诉你。
+流程图长什么样由 `src/graph/mainline-layout.ts` 决定。

@@ -1,4 +1,5 @@
-import { artifacts, content, domains, phases, stats } from '../data';
+import { artifacts, content, domains, stats, stages } from '../data';
+import { stageNumber, taskNumber } from '../mainline/plan';
 
 /** The landing page: what this is, and where everything lives. */
 export function Overview() {
@@ -15,8 +16,9 @@ export function Overview() {
           <Stat value={stats.artifacts} label="种制品" />
           <Stat value={stats.edges} label="条关系" />
           <Stat value={stats.relations} label="种关系类型" />
-          <Stat value={stats.phases} label="个主线阶段" />
-          <Stat value={stats.handoffs} label="次交接" />
+          <Stat value={stats.stages} label="个阶段" />
+          <Stat value={stats.tasks} label="个任务" />
+          <Stat value={stats.connections} label="条连接" />
           <Stat value={stats.fields} label="个字段" />
         </div>
         <div className="hero-actions">
@@ -134,23 +136,36 @@ export function Overview() {
       <section className="section">
         <h2>开发主线</h2>
         <p className="muted">
-          域是"关注点"的横向切分，主线是"工作顺序"的纵向推进。
-          每个阶段分「输入」与「产出」——输入是这一步消费的东西，产出是这一步交付的东西；
-          既在输入又在产出里的，是早已备好、到此已经就位的东西。
+          域是“关注点”的横向切分，主线是“工作顺序”的纵向推进。主线分
+          <strong>阶段 + 任务</strong>两级：阶段是一大块工作，任务是阶段里一个可交付的步骤；
+          任务之间的连线是制品之间真实存在的关系边——所以主线不是一条直线，而是一张网。
         </p>
-        <ol className="phase-summary">
-          {phases.map((phase, index) => (
-            <li key={phase.id} className={phase.lateral ? 'lateral' : undefined}>
-              <span className="step">{phase.lateral ? '横切' : index + 1}</span>
-              <a href="#/mainline">{phase.label}</a>
-              <span className="muted">{phase.question}</span>
+        <ol className="stage-summary">
+          {stages.map((stage) => (
+            <li key={stage.id} className={stage.lateral ? 'lateral' : undefined}>
+              <span className="step">{stageNumber(stage.id) ?? '横切'}</span>
+              <div className="stage-summary-body">
+                <div className="stage-summary-head">
+                  <strong>{stage.label}</strong>
+                  <span className="muted">{stage.question}</span>
+                </div>
+                <ul className="task-summary">
+                  {stage.tasks.map((task) => (
+                    <li key={task.id}>
+                      <span className="step">{taskNumber(task.id) ?? '横'}</span>
+                      <a href="#/mainline">{task.label}</a>
+                      <span className="muted small">{task.question}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </li>
           ))}
         </ol>
         <p className="muted small">
           主线不是配置文件，而是一段前端代码：
-          <code>src/mainline/plan.ts</code> 描述阶段，<code>src/mainline/Mainline.tsx</code> 把它画出来。
-          完整阶段、输入产出与交接边见<a href="#/mainline">开发主线</a>。
+          <code>src/mainline/plan.ts</code> 描述阶段与任务，<code>src/mainline/Mainline.tsx</code> 把它画出来。
+          完整阶段、任务与连接见<a href="#/mainline">开发主线</a>。
         </p>
       </section>
 
