@@ -26,7 +26,7 @@ export function TopBar({ route, query, onQuery }: TopBarProps) {
         <span className="brand-text">
           <strong>CrispSpec</strong>
           <span className="subtitle">
-            {stats.artifacts} 种制品 · {stats.edges} 条关系 · {stats.phases} 个主线阶段 · {stats.docs} 篇文档
+            {stats.artifacts} 种制品 · {stats.edges} 条关系 · {stats.stages} 个阶段 · {stats.docs} 篇文档
           </span>
         </span>
       </a>

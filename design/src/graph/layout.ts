@@ -44,7 +44,8 @@ export interface SimNode {
   vy: number;
   fx: number | null;
   fy: number | null;
-  phase: string | null;
+  /** 产出它的那个任务。 */
+  task: string | null;
   lateral: boolean;
   artifact: Artifact;
 }
@@ -118,7 +119,7 @@ export function buildGraph(artifacts: Artifact[], edges: Edge[]): GraphModel {
     vy: 0,
     fx: null,
     fy: null,
-    phase: artifact.phase,
+    task: artifact.task,
     lateral: artifact.lateral,
     artifact,
   }));

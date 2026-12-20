@@ -95,11 +95,17 @@ schema/
 
 开发主线（工作顺序）**不是配置文件**，是代码：
 
-- `design/src/mainline/plan.ts` —— 阶段、输入、产出、交接边
-- `design/src/mainline/Mainline.tsx` —— 把它画出来
+- `design/src/mainline/plan.ts` —— 阶段、任务、连接（三级）
+- `design/src/mainline/Mainline.tsx` —— 把它画成分级流程图
+- `design/src/graph/mainline-layout.ts` —— 流程图的布局与连线的走向
 
 未来的自由度会比较高，配置文件的表达力不够用。
 **但组件要保留可读性**——这是推荐，不是硬性要求。
+
+主线分三级：**阶段**（一大块工作）→ **任务**（阶段里一个可交付的步骤）
+→ **连接**（制品与制品之间真实存在的关系边，把两个任务连起来）。
+连接有五种走法——推进、回流、横切、语义对齐、内部接线——
+类别由它连接的两个任务在主线里的位置自动判定，不必手写。
 
 ### 5. 前端只用成熟组件，不自己造轮子
 
@@ -152,16 +158,16 @@ className={clsx('phase-row', selected && 'active')}
    至少有 `## 目标`，讲清楚它为什么存在、怎么用（暂时不写样例）。
 4. 在 `design/content/domains/<domain>.md` 里把它点一遍——
    域的说明文档必须提到域内的每一种制品（构建会查）。
-5. 在 `design/src/mainline/plan.ts` 里把它放进某个阶段的 `outputs`，
+5. 在 `design/src/mainline/plan.ts` 里把它放进某个任务的 `outputs`，
    需要在这一步消费的还要写进 `inputs`（既是输入又是产出 = 可以提前准备）；
-   最后写清交接边。
+   最后在 `CONNECTIONS` 里写清它与别人的关系边。
 6. `npm run build`。
 
 ### 改关系
 
 改 `design/schema/edges.yaml` 就行——
-但要记得检查主线：如果这条边是交接边或内部接线，
-`src/mainline/plan.ts` 里的 `handoff` / `wiring` 也要跟着改，否则构建会报"不是真实存在的关系边"。
+但要记得检查主线：每一条关系边都必须在 `src/mainline/plan.ts` 的 `CONNECTIONS` 里
+出现一次，否则测试会报"关系边没有出现在主线的连接里"。
 
 ### 改域关系
 
@@ -174,8 +180,9 @@ className={clsx('phase-row', selected && 'active')}
 
 ### 改主线
 
-改 `design/src/mainline/plan.ts`——它就是一段普通的 TypeScript。
-改完跑 `npm test`：主线与 schema 对不上，测试会告诉你。
+改 `design/src/mainline/plan.ts`——它就是一段普通的 TypeScript，
+分**阶段 → 任务 → 连接**三级。改完跑 `npm test`：
+主线与 schema 对不上，测试会告诉你。
 
 ### 改前端
 
@@ -184,6 +191,7 @@ className={clsx('phase-row', selected && 'active')}
 - 域关系图在 `design/src/components/DomainView.tsx`，
   布局算法在 `design/src/graph/domain-layout.ts`——同样用 `d3-force`
 - 布局算法（力导向、域聚类）在 `design/src/graph/layout.ts`——用 `d3-force`
+- 主线流程图的布局在 `design/src/graph/mainline-layout.ts`——同样用 `d3-force`
 - 路由在 `design/src/router.ts`
 - 控件用 Radix UI，图标用 `@radix-ui/react-icons`（见「约定 5」）
 - 数据是 `design/src/generated/content.json` 的类型化外壳（`design/src/data.ts`），

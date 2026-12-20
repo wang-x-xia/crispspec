@@ -1,14 +1,16 @@
 import raw from './generated/content.json';
-import { MAINLINE, mainlineEdgeKeys, owningPhase } from './mainline/plan';
+import { CONNECTIONS, STAGES, TASKS, mainlineEdgeKeys, owningTask, stageOf } from './mainline/plan';
 import type {
   Artifact,
+  Connection,
   ContentData,
   Doc,
   Domain,
   DomainRelation,
   Edge,
-  Phase,
+  Stage,
   Stats,
+  Task,
 } from './types';
 
 /** The compiled content — the single source the UI renders from. */
@@ -17,21 +19,26 @@ export const content = raw as unknown as ContentData;
 export const domains: Domain[] = content.domains;
 
 /** The development mainline — code, not configuration. See `mainline/plan.ts`. */
-export const phases: Phase[] = MAINLINE;
+export const stages: Stage[] = STAGES;
+export const tasks: Task[] = TASKS;
+/** The net — every relation between artifacts, and so every way work moves. */
+export const connections: Connection[] = CONNECTIONS;
 
 /**
- * The mainline decides who owns an artifact: the first phase that
- * delivers it.  An artifact can be delivered by more than one phase —
+ * The mainline decides who owns an artifact: the first task that
+ * delivers it.  An artifact can be delivered by more than one task —
  * a dictionary of business concepts is built while parsing the draft
  * and extended while decomposing it — but it belongs to the first.
  */
 function withMainline(artifact: Artifact): Artifact {
   const keys = mainlineEdgeKeys();
-  const phase = owningPhase(artifact.id);
+  const task = owningTask(artifact.id);
+  const stage = task ? stageOf(task.id) : undefined;
   return {
     ...artifact,
-    phase: phase ? phase.id : null,
-    lateral: phase ? phase.lateral : false,
+    task: task ? task.id : null,
+    stage: stage ? stage.id : null,
+    lateral: stage ? stage.lateral : false,
     outgoing: artifact.outgoing.map((relation) => ({
       ...relation,
       mainline: keys.has(`${artifact.id}|${relation.target}|${relation.relation}`),
@@ -56,7 +63,8 @@ export const docs: Doc[] = content.docs;
 
 export const artifactById = new Map(artifacts.map((artifact) => [artifact.id, artifact]));
 export const domainByKey = new Map(domains.map((domain) => [domain.key, domain]));
-export const phaseById = new Map(phases.map((phase) => [phase.id, phase]));
+export const taskById = new Map(tasks.map((task) => [task.id, task]));
+export const stageById = new Map(stages.map((stage) => [stage.id, stage]));
 export const docById = new Map(docs.map((doc) => [doc.id, doc]));
 
 /** 域 → 该域里的制品。 */
@@ -89,9 +97,10 @@ for (const domain of domains) {
 
 export const stats: Stats = {
   ...content.stats,
-  phases: phases.length,
-  lateralPhases: phases.filter((phase) => phase.lateral).length,
-  handoffs: phases.reduce((total, phase) => total + phase.handoff.length, 0),
+  stages: stages.length,
+  tasks: tasks.length,
+  lateralTasks: tasks.filter((task) => stageOf(task.id)?.lateral).length,
+  connections: connections.length,
 };
 
 /** The colour of a domain. */

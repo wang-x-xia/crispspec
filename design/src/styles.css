@@ -737,6 +737,17 @@ code {
   bottom: 14px;
 }
 
+/* The mainline has a legend at the bottom — its overlays sit at the top. */
+.overlay.hint.top {
+  top: 14px;
+  bottom: auto;
+}
+
+.overlay.stats.top {
+  top: 14px;
+  bottom: auto;
+}
+
 /* ── Detail panel ───────────────────────────────────────────────────── */
 
 .detail {
@@ -1849,256 +1860,232 @@ table.grid td.constraint {
 
 /* ── The mainline ───────────────────────────────────────────────────── */
 
-/* The mainline is a flow of phases, not a canvas — it scrolls. */
-.flow-pane {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow-y: auto;
-  padding: 20px 24px 64px;
-  background:
-    radial-gradient(circle at 30% 10%, rgba(79, 157, 255, 0.07), transparent 55%),
-    radial-gradient(circle at 80% 80%, rgba(139, 92, 246, 0.06), transparent 50%),
-    var(--bg);
-}
-
-.mainline {
-  max-width: 1180px;
-  margin: 0 auto;
-}
-
-.mainline-track {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  position: relative;
-  padding-left: 46px;
-}
-
-/* The spine: one line through the whole mainline. */
-.mainline-track::before {
-  content: "";
+/* The mainline is a flow chart — a canvas, not a column of text. */
+.flowchart {
   position: absolute;
-  left: 16px;
-  top: 10px;
-  bottom: 10px;
-  width: 2px;
-  background: linear-gradient(to bottom, var(--accent), color-mix(in srgb, var(--accent) 20%, transparent));
-  opacity: 0.5;
-}
-
-.phase-block {
-  position: relative;
-  background: var(--bg-panel);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 14px 16px;
-  box-shadow: var(--shadow);
-  cursor: pointer;
-  transition: border-color 0.15s ease, transform 0.15s ease;
-}
-
-.phase-block:hover {
-  border-color: var(--accent);
-}
-
-.phase-block.selected {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent-soft), var(--shadow);
-}
-
-.phase-block.lateral {
-  background: color-mix(in srgb, var(--bg-panel) 92%, var(--accent) 8%);
-  border-style: dashed;
-}
-
-.phase-block .step {
-  position: absolute;
-  left: -46px;
-  top: 16px;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  font: 700 13px var(--mono);
-  color: var(--bg);
-  background: var(--accent);
-  border: 3px solid var(--bg);
-}
-
-.phase-block.lateral .step {
-  background: var(--bg-elev);
-  color: var(--muted);
-  border-color: var(--accent);
-  font-size: 11px;
-}
-
-.phase-head {
+  inset: 0;
   display: flex;
-  align-items: baseline;
-  gap: 12px;
-  flex-wrap: wrap;
+  flex-direction: column;
 }
 
-.phase-titles {
+#mainline {
   flex: 1 1 auto;
-  min-width: 200px;
-}
-
-.phase-head h2 {
-  margin: 0;
-  font-size: 17px;
-  letter-spacing: 0.01em;
-}
-
-.phase-question {
-  margin: 2px 0 0;
-  color: var(--muted);
-  font-size: 12.5px;
-}
-
-.phase-tags {
-  display: flex;
-  gap: 6px;
-  flex: 0 0 auto;
-}
-
-.phase-note {
-  margin: 10px 0 0;
-  padding: 8px 11px;
-  font-size: 12.5px;
-  color: var(--muted);
-  background: var(--bg-elev);
-  border-left: 2px solid var(--border);
-  border-radius: 0 7px 7px 0;
-}
-
-.phase-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-  gap: 14px;
-  margin-top: 12px;
-}
-
-.phase-col h3 {
-  margin: 0 0 6px;
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--muted);
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-
-.phase-col h3 .small {
-  text-transform: none;
-  letter-spacing: 0;
-  font-weight: 400;
-}
-
-.chip-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-}
-
-.chip-list .chip {
-  color: var(--text);
-  border-color: var(--border);
-}
-
-.chip-list .chip:hover {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-.edge-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.edge-row {
-  display: flex;
-  align-items: baseline;
-  gap: 7px;
+  min-height: 0;
   width: 100%;
-  text-align: left;
-  padding: 4px 8px;
-  border-radius: 6px;
-  background: var(--bg-elev);
-  border: 1px solid var(--border-soft);
-  cursor: pointer;
-  color: inherit;
+  height: auto;
+  display: block;
+  cursor: grab;
 }
 
-.edge-row:hover {
-  background: var(--bg-hover);
+/* The stage bands — one per stage, the tasks live inside. */
+rect.band-bg {
+  fill: color-mix(in srgb, var(--bg-panel) 55%, transparent);
+  stroke: var(--border-soft);
+  stroke-width: 1px;
+}
+
+rect.band-bg.lateral {
+  fill: color-mix(in srgb, var(--bg-panel) 30%, transparent);
+  stroke-dasharray: 8 6;
+}
+
+.band-badge {
+  fill: var(--accent);
+}
+
+.flow-band.lateral .band-badge {
+  fill: var(--bg-elev);
+  stroke: var(--accent);
+  stroke-width: 1px;
+}
+
+.band-num {
+  font: 700 11px var(--mono);
+  fill: var(--bg);
+  text-anchor: middle;
+}
+
+.flow-band.lateral .band-num {
+  fill: var(--muted);
+}
+
+.band-label {
+  font: 600 14px "Inter", "PingFang SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+  fill: var(--text);
+}
+
+.band-question {
+  font: 11.5px "Inter", "PingFang SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+  fill: var(--muted);
+}
+
+/* The task cards. */
+.flow-node {
+  cursor: pointer;
+}
+
+.flow-node .card {
+  fill: var(--bg-panel);
+  stroke: var(--border);
+  stroke-width: 1px;
+}
+
+.flow-node:hover .card {
+  stroke: var(--accent);
+}
+
+.flow-node.selected .card {
+  stroke: var(--accent);
+  stroke-width: 2px;
+}
+
+.flow-node.lateral .card {
+  stroke-dasharray: 6 4;
+}
+
+.flow-node.dim {
+  opacity: 0.25;
+}
+
+.card-badge {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+  stroke-width: 1px;
+}
+
+.card-num {
+  font: 700 10px var(--mono);
+  fill: var(--accent);
+  text-anchor: middle;
+}
+
+.card-label {
+  font: 600 13px "Inter", "PingFang SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+  fill: var(--text);
+}
+
+.card-question {
+  font: 11px "Inter", "PingFang SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+  fill: var(--muted);
+}
+
+.card-tags {
+  font: 10px "Inter", "PingFang SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+  fill: var(--muted);
+  opacity: 0.85;
+}
+
+/* The net — the lines between the tasks. */
+.flow-edge {
+  fill: none;
+  stroke: #6b7fa8;
+  stroke-width: 1.5px;
+  opacity: 0.5;
+  transition: opacity 0.15s, stroke 0.15s;
+}
+
+.flow-edge.flow {
+  stroke: var(--accent);
+}
+
+.flow-edge.feedback {
+  stroke: #c084fc;
+  stroke-dasharray: 7 5;
+}
+
+.flow-edge.lateral {
+  stroke: #94a3b8;
+  stroke-dasharray: 2 5;
+}
+
+.flow-edge.semantic {
+  stroke: #64748b;
+  stroke-dasharray: 1 5;
+  opacity: 0.4;
+}
+
+.flow-edge.dim {
+  opacity: 0.07;
+}
+
+.flow-edge.hot {
+  opacity: 1;
+  stroke: #fbbf24;
+  stroke-width: 2.4px;
+}
+
+/* The legend under the chart. */
+.flow-legend {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 18px;
+  padding: 8px 18px;
+  border-top: 1px solid var(--border);
+  background: var(--bg-panel);
+}
+
+.legend-hint {
+  margin-right: auto;
+  align-self: center;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11.5px;
+}
+
+.legend-item.off {
+  opacity: 0.35;
+}
+
+.legend-line {
+  display: inline-block;
+  width: 24px;
+  border-top: 2px solid #6b7fa8;
+}
+
+.legend-item.flow .legend-line {
   border-color: var(--accent);
 }
 
-.edge-row .rel {
-  font: 700 10.5px var(--mono);
-  letter-spacing: 0.04em;
-  color: var(--accent);
-  flex: 0 0 auto;
+.legend-item.feedback .legend-line {
+  border-color: #c084fc;
+  border-top-style: dashed;
 }
 
-.edge-row .tgt {
-  font-size: 12px;
-  color: var(--muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.legend-item.lateral .legend-line {
+  border-color: #94a3b8;
+  border-top-style: dotted;
 }
 
-.lateral-group {
-  margin-top: 26px;
+.legend-item.semantic .legend-line {
+  border-color: #64748b;
+  border-top-style: dotted;
 }
 
-.lateral-title {
-  margin: 0 0 12px;
-  font-size: 14px;
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-}
-
-.flow-hint {
-  margin-top: 14px;
-  text-align: center;
-}
-
-/* The phase summary on the overview page. */
-.phase-summary {
+/* The sidebar: stages, and the tasks inside them. */
+.stage-list {
   list-style: none;
-  margin: 0 0 12px;
+  margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
 }
 
-.phase-summary li {
+.stage-list > li {
+  margin-bottom: 10px;
+}
+
+.stage-row {
   display: flex;
   align-items: baseline;
-  gap: 10px;
-  padding: 4px 8px;
-  border-radius: 7px;
+  gap: 8px;
+  padding: 3px 4px;
 }
 
-.phase-summary li:hover {
-  background: var(--bg-elev);
-}
-
-.phase-summary .step {
+.stage-row .step {
   flex: 0 0 auto;
   width: 22px;
   text-align: center;
@@ -2106,13 +2093,162 @@ table.grid td.constraint {
   color: var(--accent);
 }
 
-.phase-summary li.lateral .step {
+.stage-row.lateral .step {
   color: var(--muted);
   font-size: 10px;
 }
 
-.phase-summary li.lateral a {
+.stage-row .label {
+  flex: 1 1 auto;
+  font-weight: 600;
+  font-size: 12.5px;
+}
+
+.stage-row .num {
   color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.task-list {
+  list-style: none;
+  margin: 2px 0 0;
+  padding: 0 0 0 12px;
+  border-left: 1px solid var(--border-soft);
+}
+
+.task-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  padding: 3px 7px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.task-row:hover {
+  background: var(--bg-elev);
+}
+
+.task-row.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.task-row.off {
+  opacity: 0.4;
+}
+
+.task-row .step {
+  flex: 0 0 auto;
+  font: 600 10px var(--mono);
+  color: var(--muted);
+}
+
+.task-row .label {
+  flex: 1 1 auto;
+}
+
+.task-row .num {
+  color: var(--muted);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A nested list of relations inside a task. */
+.rel-list.sub-list {
+  margin: 2px 0 6px 12px;
+  padding-left: 8px;
+  border-left: 1px solid var(--border-soft);
+}
+
+/* The mainline summary on the overview page. */
+.stage-summary {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.stage-summary > li {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--bg-elev);
+}
+
+.stage-summary > li.lateral {
+  border: 1px dashed var(--border);
+  background: transparent;
+}
+
+.stage-summary .step {
+  flex: 0 0 auto;
+  width: 22px;
+  text-align: center;
+  font: 700 11px var(--mono);
+  color: var(--accent);
+}
+
+.stage-summary > li.lateral .step {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.stage-summary-body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.stage-summary-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+
+.task-summary {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.task-summary li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.task-summary .step {
+  flex: 0 0 auto;
+  width: 26px;
+  text-align: center;
+  font: 600 10px var(--mono);
+  color: var(--muted);
+}
+
+.task-summary a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.task-summary a:hover {
+  text-decoration: underline;
 }
 
 /* The relation meaning, under a relation row. */

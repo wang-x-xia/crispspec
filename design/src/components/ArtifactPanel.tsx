@@ -1,5 +1,6 @@
-import { artifactById, domainColor, phaseById } from '../data';
-import type { Artifact, Handoff, Phase } from '../types';
+import { artifactById, domainColor, stageById, taskById } from '../data';
+import { connectionsOfTask, owningTask, stageOf, taskNumber } from '../mainline/plan';
+import type { Artifact, ArtifactRef, Connection, Task } from '../types';
 
 /** The detail panel of the graph views. */
 export function ArtifactPanel({
@@ -22,7 +23,8 @@ export function ArtifactPanel({
     );
   }
 
-  const phase = artifact.phase ? phaseById.get(artifact.phase) : undefined;
+  const task = artifact.task ? taskById.get(artifact.task) : undefined;
+  const stage = artifact.stage ? stageById.get(artifact.stage) : undefined;
 
   // The mainline view keeps only the hand-off relations; the schema view
   // shows every relation the artifact has.
@@ -47,11 +49,8 @@ export function ArtifactPanel({
           <span className="swatch" style={{ background: domainColor(artifact.domain) }} />
           {artifact.domainLabel}
         </span>
-        {phase && (
-          <span className="badge">
-            {phase.label}
-          </span>
-        )}
+        {stage && <span className="badge">{stage.label}</span>}
+        {task && <span className="badge">{task.label}</span>}
         {artifact.lateral && <span className="badge">横切</span>}
       </div>
 
@@ -75,7 +74,7 @@ export function ArtifactPanel({
                   <td className="name">{field.name}</td>
                   <td className="type">{field.type}</td>
                   <td className="constraint">{field.constraint}</td>
-                  <td>{field.description}</td>
+                  <td>{field.desc}</td>
                 </tr>
               ))}
             </tbody>
@@ -144,74 +143,107 @@ export function ArtifactPanel({
   );
 }
 
-/** The detail panel of the mainline view. */
-export function PhasePanel({
-  phase,
+/** The detail panel of the mainline view — one task. */
+export function TaskPanel({
+  task,
   onSelect,
+  onSelectTask,
 }: {
-  phase: Phase | null;
+  task: Task | null;
   onSelect: (id: string) => void;
+  onSelectTask: (id: string) => void;
 }) {
-  if (!phase) {
+  if (!task) {
     return (
       <div className="empty">
-        点击阶段带
+        点击流程图里的任务
         <br />
-        查看该阶段的输入、产出与交接
+        查看它的输入、产出与接线
       </div>
     );
   }
 
+  const stage = stageOf(task.id);
+  const { incoming, outgoing, wiring } = connectionsOfTask(task.id);
+
   return (
     <div className="panel-body">
-      <h3>{phase.label}</h3>
-      <div className="sub">{phase.question}</div>
-      {phase.note && <p className="note">{phase.note}</p>}
+      <h3>{task.label}</h3>
+      <div className="sub">{task.question}</div>
+      {stage && (
+        <p className="note">
+          属于阶段 <strong>{stage.label}</strong> —— {stage.question}
+        </p>
+      )}
+      {task.note && <p className="note">{task.note}</p>}
 
       <div className="badge-row">
-        {phase.lateral && <span className="badge">横切关注点</span>}
-        {phase.inModule && <span className="badge">模块内部</span>}
-        <span className="badge">{phase.outputs.length} 产出</span>
-        <span className="badge">{phase.inputs.length} 输入</span>
-        <span className="badge">{phase.handoff.length} 次交接</span>
+        {task.inModule && <span className="badge">模块内部</span>}
+        {stage?.lateral && <span className="badge">横切关注点</span>}
+        <span className="badge">{task.inputs.length} 输入</span>
+        <span className="badge">{task.outputs.length} 产出</span>
+        <span className="badge">{wiring.length} 内部接线</span>
+        <span className="badge">{incoming.length + outgoing.length} 条连接</span>
       </div>
 
-      <ArtifactList title="输入" ids={phase.inputs} onSelect={onSelect} />
-      <ArtifactList title="产出" ids={phase.outputs} onSelect={onSelect} />
+      <RefList title="输入" hint="这一步消费的东西" refs={task.inputs} onSelect={onSelect} />
+      <RefList title="产出" hint="这一步交付的东西" refs={task.outputs} onSelect={onSelect} />
 
-      <RelationGroup title="交接" relations={phase.handoff} onSelect={onSelect} />
-      <RelationGroup title="内部接线" relations={phase.wiring} onSelect={onSelect} />
+      {wiring.length > 0 && (
+        <>
+          <h4>内部接线</h4>
+          <ul className="rel-list">
+            {wiring.map((connection) => (
+              <ConnectionRow
+                key={`${connection.source}-${connection.relation}-${connection.target}`}
+                connection={connection}
+                onSelect={onSelect}
+              />
+            ))}
+          </ul>
+        </>
+      )}
+
+      {incoming.length > 0 && (
+        <TaskConnections title="连入" direction="in" connections={incoming} onSelectTask={onSelectTask} onSelect={onSelect} />
+      )}
+
+      {outgoing.length > 0 && (
+        <TaskConnections title="连出" direction="out" connections={outgoing} onSelectTask={onSelectTask} onSelect={onSelect} />
+      )}
     </div>
   );
 }
 
-/** A group of relations of one phase: 交接 or 内部接线。 */
-function RelationGroup({
+/** A list of artifacts with the role they play in this task. */
+function RefList({
   title,
-  relations,
+  hint,
+  refs,
   onSelect,
 }: {
   title: string;
-  relations: Handoff[];
+  hint: string;
+  refs: ArtifactRef[];
   onSelect: (id: string) => void;
 }) {
-  if (relations.length === 0) return null;
+  if (refs.length === 0) return null;
   return (
     <>
-      <h4>{title}</h4>
+      <h4>
+        {title} <span className="muted small">{hint}</span>
+      </h4>
       <ul className="rel-list">
-        {relations.map((relation) => {
-          const source = artifactById.get(relation.source);
-          const target = artifactById.get(relation.target);
-          if (!source || !target) return null;
+        {refs.map((ref) => {
+          const artifact = artifactById.get(ref.id);
+          if (!artifact) return null;
           return (
-            <li key={`${relation.source}-${relation.relation}-${relation.target}`}>
-              <button type="button" className="rel-link" onClick={() => onSelect(relation.target)}>
-                <span className="rel">{relation.relation}</span>
-                <span className="tgt">
-                  {source.name} → {target.name}
-                </span>
+            <li key={ref.id}>
+              <button type="button" className="rel-link" onClick={() => onSelect(ref.id)}>
+                <span className="rel">{artifact.prefix}</span>
+                <span className="tgt">{artifact.name}</span>
               </button>
+              {ref.role && <p className="rel-meaning">{ref.role}</p>}
             </li>
           );
         })}
@@ -220,34 +252,83 @@ function RelationGroup({
   );
 }
 
-function ArtifactList({
+/** The connections of a task, grouped by the task on the other end. */
+function TaskConnections({
   title,
-  ids,
+  direction,
+  connections,
+  onSelectTask,
   onSelect,
 }: {
   title: string;
-  ids: string[];
+  direction: 'in' | 'out';
+  connections: Connection[];
+  onSelectTask: (id: string) => void;
   onSelect: (id: string) => void;
 }) {
-  if (ids.length === 0) return null;
+  const groups = new Map<string, Connection[]>();
+  for (const connection of connections) {
+    const artifact = direction === 'in' ? connection.source : connection.target;
+    const other = owningTask(artifact);
+    if (!other) continue;
+    const list = groups.get(other.id) ?? [];
+    list.push(connection);
+    groups.set(other.id, list);
+  }
+
   return (
     <>
       <h4>{title}</h4>
       <ul className="rel-list">
-        {ids.map((id) => {
-          const artifact = artifactById.get(id);
-          if (!artifact) return null;
+        {[...groups.entries()].map(([otherId, list]) => {
+          const other = taskById.get(otherId);
+          if (!other) return null;
+          const stage = stageOf(other.id);
           return (
-            <li key={id}>
-              <button type="button" className="rel-link" onClick={() => onSelect(id)}>
-                <span className="rel">{artifact.prefix}</span>
-                <span className="tgt">{artifact.name}</span>
+            <li key={otherId}>
+              <button type="button" className="rel-link" onClick={() => onSelectTask(other.id)}>
+                <span className="rel">{taskNumber(other.id) ?? '横'}</span>
+                <span className="tgt">{other.label}</span>
+                <span className="muted small">{stage?.label}</span>
               </button>
+              <ul className="rel-list sub-list">
+                {list.map((connection) => (
+                  <ConnectionRow
+                    key={`${connection.source}-${connection.relation}-${connection.target}`}
+                    connection={connection}
+                    onSelect={onSelect}
+                  />
+                ))}
+              </ul>
             </li>
           );
         })}
       </ul>
     </>
+  );
+}
+
+/** One relation row. */
+function ConnectionRow({
+  connection,
+  onSelect,
+}: {
+  connection: Connection;
+  onSelect: (id: string) => void;
+}) {
+  const source = artifactById.get(connection.source);
+  const target = artifactById.get(connection.target);
+  if (!source || !target) return null;
+  return (
+    <li>
+      <button type="button" className="rel-link" onClick={() => onSelect(connection.target)}>
+        <span className="rel">{connection.relation}</span>
+        <span className="tgt">
+          {source.name} → {target.name}
+        </span>
+      </button>
+      {connection.note && <p className="rel-meaning">{connection.note}</p>}
+    </li>
   );
 }
 
@@ -277,4 +358,3 @@ function RelationList({
     </ul>
   );
 }
-
