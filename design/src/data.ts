@@ -125,7 +125,7 @@ export function docGroupLabel(group: string): string {
     delivery: '部署域',
     performance: '性能定义域',
     dependency: '依赖域',
-    operation: '运行域',
+    operation: '运营域',
     access: '访问控制域',
     incident: '故障域',
     test: '测试域',

@@ -91,7 +91,7 @@ crispspec/
 - **部署域**：Environment、Configuration、Config Set、Secret
 - **性能定义域**：Metric
 - **依赖域**：Dependency
-- **运行域**：（暂不定义制品）
+- **运营域**：（暂不定义制品）
 - **访问控制域**：Role、Permission
 - **测试域**：Acceptance / Scenario / Integration / Contract / Transition Test、Benchmark
 

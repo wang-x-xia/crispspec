@@ -31,7 +31,5 @@ relations:
 
   - { from: performance, to: interface, relation: 约束 }
 
-  - { from: access, to: data, relation: 授权 }
-
   - { from: operation, to: incident, relation: 管理 }
   - { from: operation, to: delivery, relation: 管理 }
